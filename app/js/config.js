@@ -4,8 +4,8 @@
  */
 window.MARKLY_CONFIG = {
   appName: 'Markly',
-  appVersion: '1.2.0',
-  androidVersionCode: 4,
+  appVersion: '1.2.1',
+  androidVersionCode: 5,
   githubRepo: 'BizleeRav/Markly',
   desktopOAuthRedirect: 'http://127.0.0.1:43821/auth/callback',
   androidOAuthRedirect: 'markly://auth-callback',

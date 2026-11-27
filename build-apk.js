@@ -755,9 +755,9 @@ try {
   console.log('📦 [1/6] Compiling resources with aapt2...');
   execSync(`"${AAPT2}" compile --dir "${path.join(BUILD_DIR, 'res')}" -o "${path.join(BUILD_DIR, 'compiled_res.zip')}"`, { stdio: 'inherit' });
 
-  console.log('🔗 [2/6] Linking resources & bundling offline assets...');
+  console.log('🔗 [2/6] Linking resources...');
   execSync(
-    `"${AAPT2}" link "${path.join(BUILD_DIR, 'compiled_res.zip')}" -I "${PLATFORM_JAR}" --manifest "${path.join(BUILD_DIR, 'AndroidManifest.xml')}" -A "${path.join(BUILD_DIR, 'assets')}" --min-sdk-version 24 --target-sdk-version 35 --java "${path.join(BUILD_DIR, 'gen')}" -o "${path.join(BUILD_DIR, 'initial.apk')}"`,
+    `"${AAPT2}" link "${path.join(BUILD_DIR, 'compiled_res.zip')}" -I "${PLATFORM_JAR}" --manifest "${path.join(BUILD_DIR, 'AndroidManifest.xml')}" --min-sdk-version 24 --target-sdk-version 35 --java "${path.join(BUILD_DIR, 'gen')}" -o "${path.join(BUILD_DIR, 'initial.apk')}"`,
     { stdio: 'inherit' }
   );
 
@@ -777,9 +777,11 @@ try {
     .join(' ');
   execSync(`"${D8}" --min-api 24 --output "${path.join(BUILD_DIR, 'bin')}" --lib "${PLATFORM_JAR}" ${classFiles}`, { stdio: 'inherit' });
 
-  console.log('📁 [5/6] Packaging classes.dex into APK...');
+  console.log('📁 [5/6] Packaging classes.dex and assets/ (POSIX /) into APK...');
   process.chdir(path.join(BUILD_DIR, 'bin'));
   execSync(`"${JAR}" -uf "${path.join(BUILD_DIR, 'initial.apk')}" classes.dex`, { stdio: 'inherit' });
+  process.chdir(BUILD_DIR);
+  execSync(`"${JAR}" -uf "${path.join(BUILD_DIR, 'initial.apk')}" assets`, { stdio: 'inherit' });
   process.chdir(PROJECT_ROOT);
 
   console.log('🔐 [6/6] Zipalign & signing Markly.apk...');
@@ -801,6 +803,20 @@ try {
     `"${APKSIGNER}" sign --ks "${keystorePath}" --ks-pass pass:markly123 --key-pass pass:markly123 --ks-key-alias marklykey --out "${finalApk}" "${alignedApk}"`,
     { stdio: 'inherit' }
   );
+
+  // Verify APK entries use POSIX forward slashes and contain offline app files
+  const entries = execSync(`"${JAR}" -tf "${finalApk}"`, { encoding: 'utf8' })
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (entries.some((e) => e.includes('\\'))) {
+    throw new Error('APK contains invalid Windows backslash paths!');
+  }
+  for (const requiredEntry of ['assets/app/index.html', 'assets/app/css/style.css', 'assets/app/js/app.js']) {
+    if (!entries.includes(requiredEntry)) {
+      throw new Error(`Missing required asset inside APK: ${requiredEntry}`);
+    }
+  }
 
   fs.copyFileSync(finalApk, path.join(RELEASE_DIR, 'Markly.apk'));
   fs.copyFileSync(finalApk, path.join(ANDROID_RELEASE_DIR, 'Markly.apk'));
