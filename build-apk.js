@@ -75,6 +75,7 @@ const JAR = path.join(JDK_BIN, 'jar.exe');
 const BUILD_DIR = path.join(PROJECT_ROOT, 'android-build');
 const DIST_DIR = path.join(PROJECT_ROOT, 'dist');
 const RELEASE_DIR = path.join(PROJECT_ROOT, 'release');
+const ANDROID_RELEASE_DIR = path.join(PROJECT_ROOT, 'android-release');
 
 console.log(`🚀 Building Markly v${APP_VERSION_NAME} (code ${APP_VERSION_CODE}) APK...`);
 
@@ -83,6 +84,7 @@ if (fs.existsSync(BUILD_DIR)) {
 }
 fs.mkdirSync(DIST_DIR, { recursive: true });
 fs.mkdirSync(RELEASE_DIR, { recursive: true });
+fs.mkdirSync(ANDROID_RELEASE_DIR, { recursive: true });
 
 const pkgPath = path.join(BUILD_DIR, 'src', 'com', 'markly', 'app');
 fs.mkdirSync(path.join(BUILD_DIR, 'res', 'values'), { recursive: true });
@@ -687,11 +689,13 @@ try {
   );
 
   fs.copyFileSync(finalApk, path.join(RELEASE_DIR, 'Markly.apk'));
+  fs.copyFileSync(finalApk, path.join(ANDROID_RELEASE_DIR, 'Markly.apk'));
 
   console.log('========================================================');
   console.log('🎉 MARKLY APK BERHASIL DIBUAT!');
   console.log(`📍 File: ${finalApk}`);
   console.log(`📍 Release copy: ${path.join(RELEASE_DIR, 'Markly.apk')}`);
+  console.log(`📍 Git-tracked CI APK: ${path.join(ANDROID_RELEASE_DIR, 'Markly.apk')}`);
   console.log('========================================================');
 } catch (err) {
   console.error('❌ Build APK gagal:', err.message);

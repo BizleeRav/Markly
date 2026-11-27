@@ -1,4 +1,4 @@
-name: Build & Release Markly (Windows + Android)
+name: Build & Release Markly
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  build-windows:
+  release:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -24,79 +24,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build Windows NSIS installer
+      - name: Build Windows installer
         run: npx electron-builder --win --publish never
 
-      - name: Upload Windows artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-release
-          path: |
-            release/Markly-Setup-*.exe
-            release/Markly-Setup-*.exe.blockmap
-            release/latest.yml
-
-  build-android:
-    runs-on: windows-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup JDK 11
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 11
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android platform-35 & build-tools
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Restore Android keystore (if configured)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "android-keystore" | Out-Null
-          [IO.File]::WriteAllBytes("android-keystore/markly.keystore", [Convert]::FromBase64String("${{ secrets.ANDROID_KEYSTORE_BASE64 }}"))
-
-      - name: Build Markly APK
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
-        run: node build-apk.js
-
-      - name: Upload Android artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-release
-          path: release/Markly.apk
-
-  publish-release:
-    needs: [build-windows, build-android]
-    runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v')
-    steps:
-      - name: Download Windows artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: windows-release
-          path: release
-
-      - name: Download Android artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: android-release
-          path: release
-
-      - name: Publish GitHub Release
+      - name: Publish single GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             release/Markly-Setup-*.exe
             release/Markly-Setup-*.exe.blockmap
             release/latest.yml
-            release/Markly.apk
+            android-release/Markly.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
