@@ -1,6 +1,6 @@
 {
   "name": "markly",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Markly - Smart Fixed & Temporary To-Do Dashboard with Reminders and Multi-Device Sync",
   "main": "electron-main.js",
   "scripts": {

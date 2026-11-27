@@ -942,3 +942,43 @@ html[data-theme="light"] .task-card.is-done .task-check { color: #fff; }
   .reminder-toast { bottom: 74px; right: 14px; }
   .toast-container { bottom: 78px; }
 }
+
+/* AuraSound-style Quick Login & 1-Tap Chip */
+.recent-account-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--sky-soft);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: var(--radius-md);
+  padding: 9px 11px;
+  cursor: pointer;
+  margin-bottom: 10px;
+  transition: border-color var(--transition), background var(--transition);
+}
+.recent-account-chip:hover {
+  border-color: var(--sky);
+}
+.recent-account-text {
+  flex: 1;
+  min-width: 0;
+}
+.recent-account-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.recent-account-email {
+  font-size: 11px;
+  color: var(--sky);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.quick-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

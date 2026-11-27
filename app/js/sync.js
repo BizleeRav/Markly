@@ -8,6 +8,7 @@
   'use strict';
 
   const S = global.MarklyStorage;
+  const LAST_CLOUD_USER_KEY = 'markly_last_cloud_user_v1';
   let client = null;
   let currentUser = null;
   let realtimeChannel = null;
@@ -144,8 +145,29 @@
     }
   }
 
+  function saveLastCloudUser(user) {
+    if (!user || !user.email) return;
+    try {
+      const meta = user.user_metadata || {};
+      const email = user.email;
+      const name = meta.full_name || meta.name || email.split('@')[0];
+      const avatarUrl = meta.avatar_url || meta.picture || ('https://unavatar.io/google/' + encodeURIComponent(email));
+      localStorage.setItem(LAST_CLOUD_USER_KEY, JSON.stringify({ email: email, name: name, avatarUrl: avatarUrl }));
+    } catch (e) {}
+  }
+
+  function getLastCloudUser() {
+    try {
+      const raw = localStorage.getItem(LAST_CLOUD_USER_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   async function handleSignedInUser(user) {
     currentUser = user;
+    saveLastCloudUser(user);
     S.setActiveAccountKey('cloud_' + user.id);
     emitStatus('syncing', user.email);
     await syncNow();
@@ -234,6 +256,52 @@
     const { data, error } = await client.auth.signUp({ email: email, password: password });
     if (error) throw error;
     return data;
+  }
+
+  async function smartSignInOrUp(email, password, displayName) {
+    if (!client) throw new Error('Supabase belum dikonfigurasi.');
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPass = String(password || '');
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      throw new Error('Masukkan alamat email yang valid.');
+    }
+    if (cleanPass.length < 6) {
+      throw new Error('Password minimal 6 karakter.');
+    }
+
+    const signInRes = await client.auth.signInWithPassword({ email: cleanEmail, password: cleanPass });
+    if (!signInRes.error && signInRes.data && signInRes.data.user) {
+      saveLastCloudUser(signInRes.data.user);
+      return { mode: 'signin', user: signInRes.data.user };
+    }
+
+    const cleanName = String(displayName || '').trim() || cleanEmail.split('@')[0];
+    const avatarUrl = 'https://unavatar.io/google/' + encodeURIComponent(cleanEmail);
+    const signUpRes = await client.auth.signUp({
+      email: cleanEmail,
+      password: cleanPass,
+      options: {
+        data: {
+          full_name: cleanName,
+          avatar_url: avatarUrl
+        }
+      }
+    });
+
+    if (signUpRes.error) {
+      const msg = (signUpRes.error.message || '').toLowerCase();
+      if (msg.includes('already registered') || msg.includes('already exists')) {
+        throw new Error('Password salah untuk email ini.');
+      }
+      throw signUpRes.error;
+    }
+
+    if (signUpRes.data && signUpRes.data.session && signUpRes.data.user) {
+      saveLastCloudUser(signUpRes.data.user);
+      return { mode: 'signup', user: signUpRes.data.user };
+    }
+
+    return { mode: 'confirm_needed', user: signUpRes.data ? signUpRes.data.user : null };
   }
 
   async function signOut() {
@@ -396,7 +464,7 @@
     const meta = currentUser.user_metadata || {};
     const email = currentUser.email || '';
     const name = meta.full_name || meta.name || (email ? email.split('@')[0] : 'Akun Cloud');
-    const avatarUrl = meta.avatar_url || meta.picture || '';
+    const avatarUrl = meta.avatar_url || meta.picture || (email ? 'https://unavatar.io/google/' + encodeURIComponent(email) : '');
     const provider = (currentUser.app_metadata && currentUser.app_metadata.provider) || '';
     return {
       name: name,
@@ -412,6 +480,8 @@
     signInWithGoogle,
     signIn,
     signUp,
+    smartSignInOrUp,
+    getLastCloudUser,
     signOut,
     syncNow,
     isCloudSignedIn,

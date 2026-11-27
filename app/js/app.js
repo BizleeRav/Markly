@@ -327,10 +327,18 @@
 
   function renderAvatar(el, info, fallbackLetter) {
     if (!el) return;
+    const letter = (fallbackLetter || 'P').slice(0, 1).toUpperCase();
     if (info && info.avatarUrl) {
-      el.innerHTML = '<img src="' + escapeHtml(info.avatarUrl) + '" alt="Avatar" />';
+      el.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = info.avatarUrl;
+      img.alt = letter;
+      img.onerror = function () {
+        el.textContent = letter;
+      };
+      el.appendChild(img);
     } else {
-      el.textContent = (fallbackLetter || 'P').slice(0, 1).toUpperCase();
+      el.textContent = letter;
     }
   }
 
@@ -403,6 +411,19 @@
     $('cloudSignedInBox').classList.toggle('hidden', !configured || !isCloud);
     if (isCloud && info) {
       $('cloudUserEmail').textContent = info.email;
+    } else if (configured && !isCloud) {
+      const recent = Sync.getLastCloudUser();
+      const chip = $('recentCloudChip');
+      if (chip) {
+        if (recent && recent.email) {
+          chip.classList.remove('hidden');
+          $('recentCloudName').textContent = recent.name || recent.email.split('@')[0];
+          $('recentCloudEmail').textContent = recent.email;
+          renderAvatar($('recentCloudAvatar'), recent, recent.name || recent.email);
+        } else {
+          chip.classList.add('hidden');
+        }
+      }
     }
   }
 
@@ -673,34 +694,46 @@
       showToast(ok ? 'Tersinkron.' : 'Gagal sync, cek koneksi.', ok ? 'success' : 'warn');
     });
 
-    $('btnGoogleSignIn').addEventListener('click', async () => {
-      try {
-        await Sync.signInWithGoogle();
-        showToast('Lanjutkan login Google di browser...', 'success');
-      } catch (err) {
-        showToast(err.message || 'Gagal membuka login Google', 'warn');
-      }
-    });
+    if ($('recentCloudChip')) {
+      $('recentCloudChip').addEventListener('click', () => {
+        const recent = Sync.getLastCloudUser();
+        if (!recent) return;
+        $('authEmailInput').value = recent.email || '';
+        if ($('authNameInput')) $('authNameInput').value = recent.name || '';
+        $('authPasswordInput').focus();
+      });
+    }
 
-    $('btnCloudSignIn').addEventListener('click', async () => {
-      try {
-        await Sync.signIn($('authEmailInput').value.trim(), $('authPasswordInput').value);
-        Reminders.resetAccountReminders();
-        closeModal('accountModal');
-        showToast('Berhasil masuk!', 'success');
-      } catch (err) {
-        showToast(err.message || 'Login gagal', 'warn');
-      }
-    });
-
-    $('btnCloudSignUp').addEventListener('click', async () => {
-      try {
-        await Sync.signUp($('authEmailInput').value.trim(), $('authPasswordInput').value);
-        showToast('Terdaftar! Cek email atau masuk.', 'success');
-      } catch (err) {
-        showToast(err.message || 'Registrasi gagal', 'warn');
-      }
-    });
+    if ($('formCloudQuickLogin')) {
+      $('formCloudQuickLogin').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = $('btnCloudQuickSubmit');
+        const email = $('authEmailInput').value.trim();
+        const password = $('authPasswordInput').value;
+        const name = $('authNameInput') ? $('authNameInput').value.trim() : '';
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Memproses...';
+        }
+        try {
+          const res = await Sync.smartSignInOrUp(email, password, name);
+          if (res.mode === 'confirm_needed') {
+            showToast('Akun dibuat! Matikan Confirm Email di Supabase atau cek inbox.', 'warn');
+          } else {
+            Reminders.resetAccountReminders();
+            closeModal('accountModal');
+            showToast('Tersambung & tersinkron!', 'success');
+          }
+        } catch (err) {
+          showToast(err.message || 'Login gagal', 'warn');
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Masuk & Sinkronkan';
+          }
+        }
+      });
+    }
 
     $('btnCloudSignOut').addEventListener('click', async () => {
       await Sync.signOut();
