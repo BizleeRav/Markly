@@ -13,7 +13,7 @@
     <div class="titlebar-drag">
       <img src="icons/icon.png" alt="Markly" class="titlebar-logo" />
       <span class="titlebar-title">Markly</span>
-      <span id="titlebarVersion" class="titlebar-ver">v1.1.1</span>
+      <span id="titlebarVersion" class="titlebar-ver">v1.2.0</span>
     </div>
     <div class="titlebar-controls">
       <button id="btnWinMin" class="win-btn" title="Minimize">
@@ -22,7 +22,7 @@
       <button id="btnWinMax" class="win-btn" title="Maximize">
         <svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.2" /></svg>
       </button>
-      <button id="btnWinClose" class="win-btn win-close" title="Minimize ke Tray">
+      <button id="btnWinClose" class="win-btn win-close" title="Minimize to Tray">
         <svg viewBox="0 0 12 12"><path d="M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" /></svg>
       </button>
     </div>
@@ -32,11 +32,11 @@
   <div id="updateBanner" class="update-banner hidden">
     <div class="update-banner-left">
       <span class="pulse-dot"></span>
-      <span id="updateBannerText">Update baru tersedia</span>
+      <span id="updateBannerText" data-i18n="update_avail_default">Update baru tersedia</span>
     </div>
     <div class="update-banner-actions">
-      <button id="btnApplyUpdate" class="btn btn-primary btn-xs">Update</button>
-      <button id="btnDismissUpdate" class="btn btn-ghost btn-xs">Nanti</button>
+      <button id="btnApplyUpdate" class="btn btn-primary btn-xs" data-i18n="btn_update">Update</button>
+      <button id="btnDismissUpdate" class="btn btn-ghost btn-xs" data-i18n="btn_later">Nanti</button>
     </div>
   </div>
 
@@ -50,11 +50,11 @@
       </div>
     </div>
     <div class="mobile-header-actions">
-      <button id="btnMobileAccount" class="avatar-pill" title="Akun &amp; Sync">
+      <button id="btnMobileAccount" class="avatar-pill" data-i18n-title="modal_account_title" title="Profil &amp; Akun">
         <span id="mobileSyncDot" class="status-dot local"></span>
         <span id="mobileAccountAvatar" class="avatar-circle">P</span>
       </button>
-      <button id="btnThemeToggleMobile" class="icon-btn icon-btn-sm" title="Tema">
+      <button id="btnThemeToggleMobile" class="icon-btn icon-btn-sm" data-i18n-title="theme_btn" title="Tema">
         <svg class="icon-sun hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="4"></circle>
           <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
@@ -63,7 +63,7 @@
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
         </svg>
       </button>
-      <button id="btnOpenSettingsMobile" class="icon-btn icon-btn-sm" title="Pengaturan">
+      <button id="btnOpenSettingsMobile" class="icon-btn icon-btn-sm" data-i18n-title="modal_settings_title" title="Pengaturan">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="3"></circle>
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -74,57 +74,57 @@
 
   <!-- App Shell: Desktop 2-Pane / Mobile Single-Column Native -->
   <div class="app-shell">
-    <!-- DESKTOP LEFT SIDEBAR (Calm, Simple & Elegant) -->
+    <!-- DESKTOP LEFT SIDEBAR -->
     <aside class="desktop-sidebar">
       <div class="sidebar-top">
         <div class="brand-lockup">
           <img src="icons/icon.png" alt="Markly" class="brand-icon" />
           <div>
             <div class="brand-name">Markly</div>
-            <div class="brand-sub">Daily Focus</div>
+            <div class="brand-sub" data-i18n="brand_sub">Fokus Harian</div>
           </div>
         </div>
 
         <!-- Date Navigation -->
         <div class="sidebar-date-card">
           <div class="date-nav-row">
-            <button id="btnPrevDay" class="btn btn-ghost btn-xs" title="Kemarin">&lsaquo;</button>
-            <button id="btnToday" class="btn btn-soft btn-xs flex-1">Hari Ini</button>
-            <button id="btnNextDay" class="btn btn-ghost btn-xs" title="Besok">&rsaquo;</button>
+            <button id="btnPrevDay" class="btn btn-ghost btn-xs" data-i18n-title="yesterday" title="Kemarin">&lsaquo;</button>
+            <button id="btnToday" class="btn btn-soft btn-xs flex-1" data-i18n="today">Hari Ini</button>
+            <button id="btnNextDay" class="btn btn-ghost btn-xs" data-i18n-title="tomorrow" title="Besok">&rsaquo;</button>
           </div>
-          <input id="datePicker" type="date" class="date-input full-width" aria-label="Pilih Tanggal" />
+          <input id="datePicker" type="date" class="date-input full-width" aria-label="Date" />
         </div>
 
         <!-- Unified Overview Card -->
         <div class="overview-card">
           <div class="overview-head">
-            <span class="overview-label">Progress</span>
+            <span class="overview-label" data-i18n="progress">Progress</span>
             <span id="sidebarPercentText" class="overview-pct">0%</span>
           </div>
           <div class="progress-track">
             <div id="sidebarProgressFill" class="progress-fill"></div>
           </div>
-          <div id="sidebarCountText" class="overview-sub">0 / 0 tugas selesai</div>
+          <div id="sidebarCountText" class="overview-sub">0 / 0</div>
 
           <div class="overview-metrics">
             <div class="metric-row">
-              <span class="metric-name">Streak Rutin</span>
-              <strong id="sidebarStreakValue" class="metric-val emerald">0 Hari</strong>
+              <span class="metric-name" data-i18n="streak_label">Streak Rutin</span>
+              <strong id="sidebarStreakValue" class="metric-val emerald">0</strong>
             </div>
-            <div class="metric-row clickable" id="sidebarOverdueRow" title="Lihat tugas tertunda">
-              <span class="metric-name">Tertunda</span>
+            <div class="metric-row clickable" id="sidebarOverdueRow">
+              <span class="metric-name" data-i18n="overdue_label">Tertunda</span>
               <strong id="sidebarOverdueValue" class="metric-val amber">0</strong>
             </div>
             <div class="metric-row">
-              <span class="metric-name">Reminder</span>
+              <span class="metric-name" data-i18n="reminder_label">Reminder</span>
               <strong id="sidebarNextRemValue" class="metric-val sky">--:--</strong>
             </div>
           </div>
-          <div id="sidebarNextRemSub" class="metric-hint">Tidak ada pengingat</div>
+          <div id="sidebarNextRemSub" class="metric-hint" data-i18n="no_reminder">Tidak ada pengingat</div>
 
           <div class="spark-section">
             <div class="spark-head">
-              <span>7 Hari</span>
+              <span data-i18n="seven_days">7 Hari</span>
               <span id="sidebarWeeklyAvg">0%</span>
             </div>
             <div id="sidebarMiniChart" class="mini-chart"></div>
@@ -134,17 +134,17 @@
 
       <!-- Sidebar Footer: Account + Theme + Settings -->
       <div class="sidebar-footer">
-        <button id="btnAccountPill" class="account-card-btn" title="Akun &amp; Sync">
+        <button id="btnAccountPill" class="account-card-btn" data-i18n-title="modal_account_title" title="Profil &amp; Akun">
           <span id="accountAvatar" class="avatar-circle">P</span>
           <div class="account-card-text">
-            <div id="accountLabel" class="account-name">Profil Lokal</div>
+            <div id="accountLabel" class="account-name">Akun Lokal</div>
             <div id="accountSubLabel" class="account-sub">Offline di perangkat ini</div>
           </div>
           <span id="syncDot" class="status-dot local"></span>
         </button>
 
         <div class="sidebar-icon-row">
-          <button id="btnThemeToggle" class="icon-btn flex-1-btn" title="Dark / Light Mode">
+          <button id="btnThemeToggle" class="icon-btn flex-1-btn" title="Dark / Light">
             <svg class="icon-sun hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="4"></circle>
               <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
@@ -152,14 +152,14 @@
             <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
-            <span class="btn-label-sm">Tema</span>
+            <span class="btn-label-sm" data-i18n="theme_btn">Tema</span>
           </button>
-          <button id="btnOpenSettings" class="icon-btn flex-1-btn" title="Pengaturan">
+          <button id="btnOpenSettings" class="icon-btn flex-1-btn" data-i18n-title="modal_settings_title" title="Pengaturan">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="3"></circle>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
-            <span class="btn-label-sm">Atur</span>
+            <span class="btn-label-sm" data-i18n="settings_btn">Atur</span>
           </button>
         </div>
       </div>
@@ -167,7 +167,6 @@
 
     <!-- MAIN CONTENT CANVAS -->
     <main class="main-canvas" data-mobile-tab="today">
-      <!-- Desktop Workspace Header -->
       <div class="canvas-header">
         <div>
           <h1 id="selectedDateHeading" class="canvas-title">Hari Ini</h1>
@@ -179,48 +178,45 @@
         </div>
       </div>
 
-      <!-- Mobile Compact Date Strip & Mini Progress Pill (hidden on desktop) -->
+      <!-- Mobile Compact Date Strip & Mini Progress Pill -->
       <div class="mobile-top-controls">
         <div id="mobileWeekStrip" class="week-strip-mobile"></div>
         <div class="mobile-summary-strip">
           <span id="mobileProgressPill" class="m-sum-pill">0% • 0/0</span>
-          <span id="mobileOverduePill" class="m-sum-pill warn hidden">0 tertunda</span>
+          <span id="mobileOverduePill" class="m-sum-pill warn hidden">0</span>
           <span id="mobileRemPill" class="m-sum-pill sky">--:--</span>
         </div>
       </div>
 
-      <!-- Task Columns (Desktop: side by side; Mobile: controlled by bottom nav) -->
+      <!-- Task Columns -->
       <section class="lists-grid">
-        <!-- Fixed Schedule Column -->
         <div class="list-column" data-col="fixed">
           <div class="col-header">
             <div class="col-title-row">
-              <h2>Fixed</h2>
+              <h2 data-i18n="fixed">Fixed</h2>
               <span id="fixedCountPill" class="count-pill">0</span>
             </div>
             <div class="col-actions">
-              <button id="btnManageFixed" class="btn btn-ghost btn-xs">Kelola</button>
+              <button id="btnManageFixed" class="btn btn-ghost btn-xs" data-i18n="manage">Kelola</button>
             </div>
           </div>
           <div id="fixedList" class="task-list"></div>
         </div>
 
-        <!-- Temporary Scheduled Column -->
         <div class="list-column" data-col="temporary">
           <div class="col-header">
             <div class="col-title-row">
-              <h2>Temporary</h2>
+              <h2 data-i18n="temporary">Temporary</h2>
               <span id="tempCountPill" class="count-pill">0</span>
             </div>
             <div class="col-actions">
-              <button id="btnClearDoneTemp" class="btn btn-ghost btn-xs" title="Bersihkan yang selesai">Bersihkan</button>
+              <button id="btnClearDoneTemp" class="btn btn-ghost btn-xs" data-i18n="clear">Bersihkan</button>
             </div>
           </div>
 
-          <!-- Overdue Carry-Over -->
           <div id="overdueSection" class="sub-section hidden">
             <div class="sub-section-title overdue">
-              <span>Tertunda</span>
+              <span data-i18n="overdue_label">Tertunda</span>
               <span id="overduePill" class="mini-pill">0</span>
             </div>
             <div id="overdueList" class="task-list"></div>
@@ -228,10 +224,9 @@
 
           <div id="tempList" class="task-list"></div>
 
-          <!-- Upcoming 7 Days -->
           <div id="upcomingSection" class="sub-section upcoming-box">
             <button id="btnToggleUpcoming" class="upcoming-toggle">
-              <span>Mendatang (7 hari)</span>
+              <span data-i18n="upcoming_7d">Mendatang (7 hari)</span>
               <span id="upcomingCountPill" class="mini-pill">0</span>
             </button>
             <div id="upcomingList" class="task-list upcoming-list hidden"></div>
@@ -239,7 +234,7 @@
         </div>
       </section>
 
-      <!-- Mobile Dedicated Dashboard / Stats View (Tab 4 on mobile) -->
+      <!-- Mobile Dedicated Stats View -->
       <section class="mobile-stats-view">
         <div class="m-stat-hero">
           <div class="progress-ring-wrap">
@@ -250,29 +245,29 @@
             <div id="mobileRingText" class="ring-text">0%</div>
           </div>
           <div>
-            <div class="stat-label">Progress Tanggal Ini</div>
-            <div id="mobileProgressCount" class="stat-value">0 / 0 Tugas</div>
+            <div class="stat-label" data-i18n="progress_date">Progress Tanggal Ini</div>
+            <div id="mobileProgressCount" class="stat-value">0 / 0</div>
             <div id="mobileProgressSplit" class="stat-sub">Fixed 0/0 &bull; Temp 0/0</div>
           </div>
         </div>
 
         <div class="m-stats-cards">
           <div class="stat-card">
-            <div class="stat-label">Streak Rutin</div>
-            <div id="mobileStreakValue" class="stat-value emerald">0 Hari</div>
+            <div class="stat-label" data-i18n="streak_label">Streak Rutin</div>
+            <div id="mobileStreakValue" class="stat-value emerald">0</div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">Temporary Tertunda</div>
-            <div id="mobileOverdueValue" class="stat-value amber">0 Tugas</div>
+            <div class="stat-label" data-i18n="overdue_label">Tertunda</div>
+            <div id="mobileOverdueValue" class="stat-value amber">0</div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">Pengingat Terdekat</div>
+            <div class="stat-label" data-i18n="next_rem_label">Pengingat Terdekat</div>
             <div id="mobileNextRemValue" class="stat-value sky">--:--</div>
-            <div id="mobileNextRemSub" class="stat-sub">Tidak ada jadwal</div>
+            <div id="mobileNextRemSub" class="stat-sub" data-i18n="no_reminder">Tidak ada pengingat</div>
           </div>
           <div class="stat-card">
             <div class="chart-header">
-              <span class="stat-label">7 Hari Terakhir</span>
+              <span class="stat-label" data-i18n="seven_days_full">7 Hari Terakhir</span>
               <span id="mobileWeeklyAvg" class="stat-sub">0%</span>
             </div>
             <div id="mobileMiniChart" class="mini-chart"></div>
@@ -282,26 +277,25 @@
     </main>
   </div>
 
-  <!-- Mobile Floating Action Button -->
-  <button id="btnMobileFab" class="mobile-fab" title="Tambah Tugas">+</button>
+  <!-- Mobile FAB & Bottom Navigation -->
+  <button id="btnMobileFab" class="mobile-fab" aria-label="Add">+</button>
 
-  <!-- Mobile Bottom Navigation Bar -->
   <nav class="mobile-bottom-nav">
     <button class="bottom-nav-btn active" data-mtab="today">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
-      <span>Hari Ini</span>
+      <span data-i18n="today">Hari Ini</span>
     </button>
     <button class="bottom-nav-btn" data-mtab="fixed">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
-      <span>Fixed</span>
+      <span data-i18n="fixed">Fixed</span>
     </button>
     <button class="bottom-nav-btn" data-mtab="temporary">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-      <span>Temporary</span>
+      <span data-i18n="temporary">Temporary</span>
     </button>
     <button class="bottom-nav-btn" data-mtab="stats">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
-      <span>Statistik</span>
+      <span data-i18n="stats">Statistik</span>
     </button>
   </nav>
 
@@ -310,24 +304,23 @@
     <div class="reminder-toast-icon">⏰</div>
     <div class="reminder-toast-body">
       <div class="reminder-toast-tag" id="remToastTag">REMINDER</div>
-      <div class="reminder-toast-title" id="remToastTitle">Pengingat</div>
+      <div class="reminder-toast-title" id="remToastTitle">Reminder</div>
       <div class="reminder-toast-sub" id="remToastSub"></div>
       <div class="reminder-toast-actions">
-        <button id="btnRemMarkDone" class="btn btn-primary btn-xs">Selesai</button>
-        <button id="btnRemSnooze" class="btn btn-soft btn-xs">Tunda</button>
-        <button id="btnRemDismiss" class="btn btn-ghost btn-xs">Tutup</button>
+        <button id="btnRemMarkDone" class="btn btn-primary btn-xs" data-i18n="rem_mark_done">Selesai</button>
+        <button id="btnRemSnooze" class="btn btn-soft btn-xs" data-i18n="rem_snooze">Tunda</button>
+        <button id="btnRemDismiss" class="btn btn-ghost btn-xs" data-i18n="rem_dismiss">Tutup</button>
       </div>
     </div>
   </div>
 
-  <!-- General Toast -->
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- MODAL: Add / Edit Task -->
   <div id="taskModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 id="taskModalTitle">Tugas Baru</h3>
+        <h3 id="taskModalTitle" data-i18n="modal_task_new">Tugas Baru</h3>
         <button class="icon-btn modal-close" data-close="taskModal">&times;</button>
       </div>
       <form id="taskForm" class="modal-body">
@@ -335,23 +328,23 @@
         <input type="hidden" id="taskCategoryInput" value="temporary" />
 
         <div class="segmented" id="categorySegmented">
-          <button type="button" class="seg-btn" data-cat="fixed">Fixed</button>
-          <button type="button" class="seg-btn active" data-cat="temporary">Temporary</button>
+          <button type="button" class="seg-btn" data-cat="fixed" data-i18n="fixed">Fixed</button>
+          <button type="button" class="seg-btn active" data-cat="temporary" data-i18n="temporary">Temporary</button>
         </div>
 
         <label class="field">
-          <span>Judul</span>
-          <input id="taskTitleInput" type="text" required placeholder="Judul tugas" maxlength="140" />
+          <span data-i18n="label_title">Judul</span>
+          <input id="taskTitleInput" type="text" required data-i18n-placeholder="ph_title" placeholder="Judul tugas" maxlength="140" />
         </label>
 
         <label class="field">
-          <span>Catatan</span>
-          <textarea id="taskNotesInput" rows="2" placeholder="Catatan (opsional)"></textarea>
+          <span data-i18n="label_notes">Catatan</span>
+          <textarea id="taskNotesInput" rows="2" data-i18n-placeholder="ph_notes" placeholder="Catatan (opsional)"></textarea>
         </label>
 
         <div class="field-row">
           <label class="field">
-            <span>Prioritas</span>
+            <span data-i18n="label_priority">Prioritas</span>
             <select id="taskPriorityInput">
               <option value="low">Low</option>
               <option value="medium" selected>Medium</option>
@@ -360,7 +353,7 @@
           </label>
 
           <label class="field">
-            <span>Reminder</span>
+            <span data-i18n="label_reminder">Reminder</span>
             <div class="reminder-input-row">
               <input id="taskReminderEnabled" type="checkbox" />
               <input id="taskReminderTime" type="time" disabled />
@@ -370,12 +363,12 @@
 
         <div id="fixedFields" class="conditional-box hidden">
           <label class="field">
-            <span>Jadwal</span>
+            <span data-i18n="label_schedule">Jadwal</span>
             <select id="taskRepeatRule">
-              <option value="daily">Setiap Hari</option>
-              <option value="weekdays">Senin – Jumat</option>
-              <option value="weekends">Sabtu – Minggu</option>
-              <option value="custom">Pilih Hari</option>
+              <option value="daily" data-i18n="repeat_opt_daily">Setiap Hari</option>
+              <option value="weekdays" data-i18n="repeat_opt_weekdays">Senin – Jumat</option>
+              <option value="weekends" data-i18n="repeat_opt_weekends">Sabtu – Minggu</option>
+              <option value="custom" data-i18n="repeat_opt_custom">Pilih Hari</option>
             </select>
           </label>
 
@@ -392,23 +385,23 @@
 
         <div id="temporaryFields" class="conditional-box">
           <label class="field">
-            <span>Tanggal</span>
+            <span data-i18n="label_date">Tanggal</span>
             <input id="taskScheduledDate" type="date" required />
           </label>
 
           <label id="perTaskLockRow" class="checkbox-row hidden">
             <input id="taskLockUntilDone" type="checkbox" checked />
-            <span>Kunci sampai selesai</span>
+            <span data-i18n="label_lock_task">Kunci sampai selesai</span>
           </label>
 
-          <div id="strictLockInfo" class="info-note">
+          <div id="strictLockInfo" class="info-note" data-i18n="lock_note">
             Terkunci sampai dicentang selesai. Tetap bisa di-reschedule kapan saja.
           </div>
         </div>
 
         <div class="modal-footer">
-          <button type="button" class="btn btn-ghost" data-close="taskModal">Batal</button>
-          <button type="submit" class="btn btn-primary">Simpan</button>
+          <button type="button" class="btn btn-ghost" data-close="taskModal" data-i18n="btn_cancel">Batal</button>
+          <button type="submit" class="btn btn-primary" data-i18n="btn_save">Simpan</button>
         </div>
       </form>
     </div>
@@ -418,7 +411,7 @@
   <div id="manageFixedModal" class="modal-backdrop hidden">
     <div class="modal-card modal-lg">
       <div class="modal-header">
-        <h3>Kelola Fixed Schedule</h3>
+        <h3 data-i18n="modal_manage_fixed">Kelola Fixed Schedule</h3>
         <button class="icon-btn modal-close" data-close="manageFixedModal">&times;</button>
       </div>
       <div class="modal-body">
@@ -427,11 +420,11 @@
     </div>
   </div>
 
-  <!-- MODAL: Account & Multi-Device Google Sync -->
+  <!-- MODAL: Profile & Cloud Sync (Clean, No Local Profiles Clutter) -->
   <div id="accountModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>Akun &amp; Sync Perangkat</h3>
+        <h3 data-i18n="modal_account_title">Profil &amp; Akun</h3>
         <button class="icon-btn modal-close" data-close="accountModal">&times;</button>
       </div>
       <div class="modal-body">
@@ -440,145 +433,148 @@
             <div class="account-identity">
               <span id="accModalAvatar" class="avatar-circle lg">P</span>
               <div>
-                <div id="accModeTitle" class="stat-value">Profil Lokal</div>
-                <div id="accModeSub" class="stat-sub">Terpisah di perangkat ini</div>
+                <div id="accModeTitle" class="stat-value">Akun Lokal</div>
+                <div id="accModeSub" class="stat-sub">Offline di perangkat ini</div>
               </div>
             </div>
             <button id="btnForceSync" class="btn btn-soft btn-xs hidden">Sync</button>
           </div>
         </div>
 
-        <!-- Primary Cloud Sync (Google 1-Click) -->
+        <!-- Edit Profile (Photo + Display Name) -->
         <div class="sub-panel">
-          <div class="sub-panel-title">Hubungkan Laptop &amp; HP</div>
-          <div id="cloudNotConfiguredBox" class="info-note">
-            Server cloud belum terpasang. Buka <strong>Pengaturan &rarr; Konfigurasi Server</strong> jika ingin menyambungkan Supabase.
+          <div class="sub-panel-title" data-i18n="edit_profile_title">Edit Profil</div>
+          <div class="profile-edit-row">
+            <label class="avatar-upload-btn" title="Ganti Foto">
+              <span id="editProfileAvatarPreview" class="avatar-circle xl">P</span>
+              <input id="inputProfileAvatar" type="file" accept="image/*" hidden />
+            </label>
+            <div class="profile-edit-fields">
+              <input id="inputProfileName" type="text" class="input-simple" data-i18n-placeholder="ph_profile_name" placeholder="Nama tampilan" maxlength="40" />
+              <div class="profile-edit-actions">
+                <label class="btn btn-soft btn-xs file-btn">
+                  <span data-i18n="btn_change_photo">Ganti Foto</span>
+                  <input id="inputProfileAvatarBtn" type="file" accept="image/*" hidden />
+                </label>
+                <button id="btnRemoveAvatar" type="button" class="btn btn-ghost btn-xs hidden" data-i18n="btn_remove_photo">Hapus Foto</button>
+                <button id="btnSaveProfile" type="button" class="btn btn-primary btn-xs" data-i18n="btn_save_profile">Simpan Profil</button>
+              </div>
+            </div>
           </div>
+        </div>
+
+        <!-- Cloud Sync -->
+        <div class="sub-panel">
+          <div class="sub-panel-title" data-i18n="cloud_connect_title">Sinkron Laptop &amp; HP</div>
+          <div id="cloudNotConfiguredBox" class="info-note hidden">Cloud sync tidak tersedia.</div>
+
           <div id="cloudSignedOutBox" class="hidden">
             <div id="recentCloudChip" class="recent-account-chip hidden">
               <span id="recentCloudAvatar" class="avatar-circle">M</span>
               <div class="recent-account-text">
-                <div class="recent-account-title">Masuk Cepat: <span id="recentCloudName">User</span></div>
+                <div class="recent-account-title"><span data-i18n="quick_login">Masuk Cepat: </span><span id="recentCloudName">User</span></div>
                 <div id="recentCloudEmail" class="recent-account-email">user@gmail.com</div>
               </div>
-              <span class="btn btn-soft btn-xs">1-Tap</span>
+              <span class="btn btn-soft btn-xs" data-i18n="btn_1tap">1-Tap</span>
             </div>
 
             <form id="formCloudQuickLogin" class="quick-login-form">
-              <input id="authEmailInput" type="email" required placeholder="Email Gmail" class="input-simple" />
-              <input id="authPasswordInput" type="password" required minlength="6" placeholder="Password / PIN (min 6)" class="input-simple" />
-              <input id="authNameInput" type="text" placeholder="Nama (opsional)" class="input-simple" maxlength="40" />
-              <button id="btnCloudQuickSubmit" type="submit" class="btn btn-primary full-width">Masuk &amp; Sinkronkan</button>
+              <input id="authEmailInput" type="email" required data-i18n-placeholder="ph_email" placeholder="Email Gmail" class="input-simple" />
+              <input id="authPasswordInput" type="password" required minlength="6" data-i18n-placeholder="ph_password" placeholder="Password / PIN (min 6)" class="input-simple" />
+              <input id="authNameInput" type="text" data-i18n-placeholder="ph_name_opt" placeholder="Nama (opsional)" class="input-simple" maxlength="40" />
+              <button id="btnCloudQuickSubmit" type="submit" class="btn btn-primary full-width" data-i18n="btn_login_sync">Masuk &amp; Sinkronkan</button>
             </form>
-            <p class="helper-text">Gunakan email yang sama di Laptop &amp; HP agar tugas otomatis sinkron.</p>
+            <p class="helper-text" data-i18n="cloud_helper">Gunakan email yang sama di Laptop &amp; HP agar tugas otomatis sinkron.</p>
           </div>
+
           <div id="cloudSignedInBox" class="hidden">
-            <p class="info-note">Terhubung sebagai <strong id="cloudUserEmail"></strong>. Data tersinkron otomatis ke semua perangkat dengan akun ini.</p>
-            <button id="btnCloudSignOut" type="button" class="btn btn-danger btn-sm">Keluar Akun</button>
+            <p id="cloudConnectedText" class="info-note"></p>
+            <button id="btnCloudSignOut" type="button" class="btn btn-danger btn-sm" data-i18n="btn_logout">Keluar Akun</button>
           </div>
         </div>
-
-        <!-- Local Multi-Profile -->
-        <details class="advanced-box" open>
-          <summary>Profil Lokal Perangkat (<span id="deviceIdBadge">DEV</span>)</summary>
-          <div class="advanced-inner">
-            <div id="localProfilesList" class="profile-chips"></div>
-            <div class="inline-form">
-              <input id="newLocalProfileInput" type="text" placeholder="Nama profil" maxlength="30" />
-              <button id="btnCreateLocalProfile" type="button" class="btn btn-soft btn-sm">Tambah</button>
-            </div>
-          </div>
-        </details>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: Settings -->
+  <!-- MODAL: Settings (Clean, No Developer Section, With Language Switch) -->
   <div id="settingsModal" class="modal-backdrop hidden">
     <div class="modal-card modal-lg">
       <div class="modal-header">
-        <h3>Pengaturan</h3>
+        <h3 data-i18n="modal_settings_title">Pengaturan</h3>
         <button class="icon-btn modal-close" data-close="settingsModal">&times;</button>
       </div>
       <div class="modal-body">
         <div class="settings-section">
-          <h4>Temporary Task</h4>
+          <h4 data-i18n="sec_language">Bahasa &amp; Tampilan</h4>
           <label class="field">
-            <span>Aturan Hapus</span>
-            <select id="settingTempLockMode">
-              <option value="strict">Terkunci sampai selesai</option>
-              <option value="per_task">Pilih per tugas</option>
-              <option value="unlocked">Bebas hapus</option>
+            <span data-i18n="label_language">Bahasa Aplikasi</span>
+            <select id="settingLanguage">
+              <option value="id">Bahasa Indonesia</option>
+              <option value="en">English</option>
             </select>
-          </label>
-          <label class="checkbox-row">
-            <input id="settingAutoCleanDone" type="checkbox" />
-            <span>Auto-bersih tugas yang sudah selesai di hari berikutnya</span>
           </label>
         </div>
 
         <div class="settings-section">
-          <h4>Pengingat</h4>
+          <h4 data-i18n="sec_temp_task">Temporary Task</h4>
+          <label class="field">
+            <span data-i18n="label_delete_rule">Aturan Hapus</span>
+            <select id="settingTempLockMode">
+              <option value="strict" data-i18n="opt_strict">Terkunci sampai selesai</option>
+              <option value="per_task" data-i18n="opt_per_task">Pilih per tugas</option>
+              <option value="unlocked" data-i18n="opt_unlocked">Bebas hapus</option>
+            </select>
+          </label>
+          <label class="checkbox-row">
+            <input id="settingAutoCleanDone" type="checkbox" />
+            <span data-i18n="label_autoclean">Auto-bersih tugas yang sudah selesai di hari berikutnya</span>
+          </label>
+        </div>
+
+        <div class="settings-section">
+          <h4 data-i18n="sec_reminders">Pengingat</h4>
           <label class="checkbox-row">
             <input id="settingSoundEnabled" type="checkbox" checked />
-            <span>Bunyi alarm saat pengingat aktif</span>
+            <span data-i18n="label_sound">Bunyi alarm saat pengingat aktif</span>
           </label>
           <label class="field">
-            <span>Durasi Tunda</span>
+            <span data-i18n="label_snooze">Durasi Tunda</span>
             <select id="settingSnoozeMinutes">
-              <option value="5">5 menit</option>
-              <option value="10">10 menit</option>
-              <option value="15">15 menit</option>
-              <option value="30">30 menit</option>
+              <option value="5" data-i18n="min_5">5 menit</option>
+              <option value="10" data-i18n="min_10">10 menit</option>
+              <option value="15" data-i18n="min_15">15 menit</option>
+              <option value="30" data-i18n="min_30">30 menit</option>
             </select>
           </label>
           <div id="desktopStartupRow" class="hidden">
             <label class="checkbox-row">
               <input id="settingLaunchOnBoot" type="checkbox" />
-              <span>Buka otomatis saat Windows menyala</span>
+              <span data-i18n="label_boot">Buka otomatis saat Windows menyala</span>
             </label>
           </div>
           <div class="inline-actions">
-            <button id="btnTestReminder" type="button" class="btn btn-soft btn-sm">Tes Pengingat</button>
+            <button id="btnTestReminder" type="button" class="btn btn-soft btn-sm" data-i18n="btn_test_rem">Tes Pengingat</button>
           </div>
         </div>
 
         <div class="settings-section">
-          <h4>Update &amp; Backup</h4>
+          <h4 data-i18n="sec_update_backup">Update &amp; Backup</h4>
           <div class="update-check-row">
-            <span id="currentVersionInfo" class="stat-sub">v1.1.1</span>
-            <button id="btnCheckUpdateNow" type="button" class="btn btn-soft btn-sm">Cek Update</button>
+            <span id="currentVersionInfo" class="stat-sub">v1.2.0</span>
+            <button id="btnCheckUpdateNow" type="button" class="btn btn-soft btn-sm" data-i18n="btn_check_update">Cek Update</button>
           </div>
           <div class="inline-actions">
-            <button id="btnExportBackup" type="button" class="btn btn-soft btn-sm">Export JSON</button>
+            <button id="btnExportBackup" type="button" class="btn btn-soft btn-sm" data-i18n="btn_export">Export JSON</button>
             <label class="btn btn-ghost btn-sm file-btn">
-              Import JSON
+              <span data-i18n="btn_import">Import JSON</span>
               <input id="inputImportBackup" type="file" accept=".json" hidden />
             </label>
           </div>
         </div>
 
-        <details class="advanced-box">
-          <summary>Konfigurasi Server &amp; Repo (Developer)</summary>
-          <div class="advanced-inner">
-            <label class="field">
-              <span>Supabase URL</span>
-              <input id="settingSupabaseUrl" type="url" placeholder="Supabase URL" />
-            </label>
-            <label class="field">
-              <span>Supabase Anon Key</span>
-              <input id="settingSupabaseKey" type="text" placeholder="Anon Key" />
-            </label>
-            <label class="field">
-              <span>GitHub Repo</span>
-              <input id="settingGithubRepo" type="text" placeholder="owner/repo" />
-            </label>
-          </div>
-        </details>
-
         <div class="modal-footer">
-          <button type="button" class="btn btn-ghost" data-close="settingsModal">Tutup</button>
-          <button id="btnSaveSettings" type="button" class="btn btn-primary">Simpan</button>
+          <button type="button" class="btn btn-ghost" data-close="settingsModal" data-i18n="btn_close">Tutup</button>
+          <button id="btnSaveSettings" type="button" class="btn btn-primary" data-i18n="btn_save">Simpan</button>
         </div>
       </div>
     </div>
@@ -586,6 +582,7 @@
 
   <script src="js/vendor/supabase.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/sync.js"></script>
   <script src="js/reminders.js"></script>

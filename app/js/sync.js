@@ -151,7 +151,7 @@
       const meta = user.user_metadata || {};
       const email = user.email;
       const name = meta.full_name || meta.name || email.split('@')[0];
-      const avatarUrl = meta.avatar_url || meta.picture || ('https://unavatar.io/google/' + encodeURIComponent(email));
+      const avatarUrl = meta.avatar_url || meta.picture || '';
       localStorage.setItem(LAST_CLOUD_USER_KEY, JSON.stringify({ email: email, name: name, avatarUrl: avatarUrl }));
     } catch (e) {}
   }
@@ -168,7 +168,14 @@
   async function handleSignedInUser(user) {
     currentUser = user;
     saveLastCloudUser(user);
-    S.setActiveAccountKey('cloud_' + user.id);
+    const meta = user.user_metadata || {};
+    const accountKey = 'cloud_' + user.id;
+    S.setActiveAccountKey(accountKey);
+    if (meta.language === 'en' || meta.language === 'id') {
+      const st = S.loadStore(accountKey);
+      st.settings.language = meta.language;
+      S.saveStore(st, accountKey);
+    }
     emitStatus('syncing', user.email);
     await syncNow();
     subscribeRealtime(user.id);
@@ -276,14 +283,13 @@
     }
 
     const cleanName = String(displayName || '').trim() || cleanEmail.split('@')[0];
-    const avatarUrl = 'https://unavatar.io/google/' + encodeURIComponent(cleanEmail);
     const signUpRes = await client.auth.signUp({
       email: cleanEmail,
       password: cleanPass,
       options: {
         data: {
           full_name: cleanName,
-          avatar_url: avatarUrl
+          avatar_url: ''
         }
       }
     });
@@ -459,12 +465,36 @@
     return currentUser;
   }
 
+  async function updateUserProfile(updates) {
+    if (!client || !currentUser) return null;
+    const prevMeta = currentUser.user_metadata || {};
+    const nextMeta = Object.assign({}, prevMeta);
+    if (updates.name !== undefined) {
+      nextMeta.full_name = String(updates.name || '').trim();
+    }
+    if (updates.avatarUrl !== undefined) {
+      nextMeta.avatar_url = updates.avatarUrl || '';
+    }
+    if (updates.language !== undefined) {
+      nextMeta.language = updates.language === 'en' ? 'en' : 'id';
+    }
+    const { data, error } = await client.auth.updateUser({ data: nextMeta });
+    if (error) throw error;
+    if (data && data.user) {
+      currentUser = data.user;
+      saveLastCloudUser(currentUser);
+      emitStatus('synced', currentUser.email);
+      if (typeof onDataUpdatedCb === 'function') onDataUpdatedCb();
+    }
+    return currentUser;
+  }
+
   function getUserDisplayInfo() {
     if (!currentUser) return null;
     const meta = currentUser.user_metadata || {};
     const email = currentUser.email || '';
     const name = meta.full_name || meta.name || (email ? email.split('@')[0] : 'Akun Cloud');
-    const avatarUrl = meta.avatar_url || meta.picture || (email ? 'https://unavatar.io/google/' + encodeURIComponent(email) : '');
+    const avatarUrl = meta.avatar_url || meta.picture || '';
     const provider = (currentUser.app_metadata && currentUser.app_metadata.provider) || '';
     return {
       name: name,
@@ -482,6 +512,7 @@
     signUp,
     smartSignInOrUp,
     getLastCloudUser,
+    updateUserProfile,
     signOut,
     syncNow,
     isCloudSignedIn,

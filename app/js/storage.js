@@ -13,6 +13,9 @@
 
   const DEFAULT_SETTINGS = {
     theme: 'dark',
+    language: 'id',
+    custom_name: '',
+    custom_avatar: '',
     temporary_lock_mode: 'strict', // 'strict' | 'per_task' | 'unlocked'
     auto_clean_done_temporary: false,
     sound_enabled: true,
@@ -59,22 +62,24 @@
     const tomorrow = addDays(today, 1);
     const yesterday = addDays(today, -1);
     const d = parseLocalDate(dateStr);
-    const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const I = global.MarklyI18n;
+    const dayNames = I ? I.getDayNames() : ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+    const monthNames = I ? I.getMonthNames() : ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     const base = dayNames[d.getDay()] + ', ' + d.getDate() + ' ' + monthNames[d.getMonth()] + ' ' + d.getFullYear();
-    if (dateStr === today) return 'Hari Ini • ' + base;
-    if (dateStr === tomorrow) return 'Besok • ' + base;
-    if (dateStr === yesterday) return 'Kemarin • ' + base;
+    if (dateStr === today) return (I ? I.t('today') : 'Hari Ini') + ' • ' + base;
+    if (dateStr === tomorrow) return (I ? I.t('tomorrow') : 'Besok') + ' • ' + base;
+    if (dateStr === yesterday) return (I ? I.t('yesterday') : 'Kemarin') + ' • ' + base;
     return base;
   }
 
   function formatShortDate(dateStr) {
     const today = toLocalDateStr(new Date());
-    if (dateStr === today) return 'Hari Ini';
-    if (dateStr === addDays(today, 1)) return 'Besok';
-    if (dateStr === addDays(today, -1)) return 'Kemarin';
+    const I = global.MarklyI18n;
+    if (dateStr === today) return I ? I.t('today') : 'Hari Ini';
+    if (dateStr === addDays(today, 1)) return I ? I.t('tomorrow') : 'Besok';
+    if (dateStr === addDays(today, -1)) return I ? I.t('yesterday') : 'Kemarin';
     const d = parseLocalDate(dateStr);
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const monthNames = I ? I.getMonthNames() : ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     return d.getDate() + ' ' + monthNames[d.getMonth()];
   }
 
@@ -129,13 +134,11 @@
   }
 
   function getCloudCreds() {
-    const saved = readJson(CLOUD_CREDS_KEY, {});
     const cfg = global.MARKLY_CONFIG || {};
-    const savedRepo = saved.githubRepo && !saved.githubRepo.includes('YOUR_GITHUB_USER') ? saved.githubRepo : '';
     return {
-      supabaseUrl: (saved.supabaseUrl || cfg.supabaseUrl || '').trim(),
-      supabaseAnonKey: (saved.supabaseAnonKey || cfg.supabaseAnonKey || '').trim(),
-      githubRepo: (savedRepo || cfg.githubRepo || '').trim()
+      supabaseUrl: (cfg.supabaseUrl || '').trim(),
+      supabaseAnonKey: (cfg.supabaseAnonKey || '').trim(),
+      githubRepo: (cfg.githubRepo || '').trim()
     };
   }
 
@@ -450,7 +453,8 @@
   }
 
   function getWeeklyConsistency(store, endDateStr) {
-    const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+    const I = global.MarklyI18n;
+    const dayNames = I ? I.getDayNames() : ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
     const result = [];
     for (let i = 6; i >= 0; i--) {
       const d = addDays(endDateStr, -i);

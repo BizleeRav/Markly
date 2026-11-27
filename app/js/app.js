@@ -1,10 +1,14 @@
 /**
- * Markly v1.1.0 UI Controller — Desktop Sidebar + Mobile Native Bottom-Nav Experience
+ * Markly v1.2.0 UI Controller
+ * - Desktop 2-pane sidebar & Mobile native bottom-nav
+ * - Edit Profile (Name + Photo compressed JPEG synced across devices)
+ * - Bilingual Indonesian ('id') & English ('en')
  */
 (function (global) {
   'use strict';
 
   const S = global.MarklyStorage;
+  const I = global.MarklyI18n;
   const Sync = global.MarklySync;
   const Reminders = global.MarklyReminders;
   const Updater = global.MarklyUpdater;
@@ -13,6 +17,7 @@
   let editingCustomDays = [1, 2, 3, 4, 5];
   let upcomingExpanded = false;
   let activeMobileTab = 'today';
+  let draftAvatarDataUrl = undefined; // undefined = unchanged, '' = removed, 'data:...' = updated
 
   const $ = (id) => document.getElementById(id);
 
@@ -43,13 +48,13 @@
 
   function getRepeatLabel(task) {
     const rule = task.repeat_rule || 'daily';
-    if (rule === 'daily') return 'Harian';
-    if (rule === 'weekdays') return 'Sen–Jum';
-    if (rule === 'weekends') return 'Sab–Min';
-    const dayMap = { 1: 'Sen', 2: 'Sel', 3: 'Rab', 4: 'Kam', 5: 'Jum', 6: 'Sab', 0: 'Min' };
+    if (rule === 'daily') return I.t('repeat_daily');
+    if (rule === 'weekdays') return I.t('repeat_weekdays');
+    if (rule === 'weekends') return I.t('repeat_weekends');
+    const days = I.getDayNames();
     const order = [1, 2, 3, 4, 5, 6, 0];
-    const active = order.filter((d) => (task.days_of_week || []).includes(d)).map((d) => dayMap[d]);
-    return active.length ? active.join(', ') : 'Custom';
+    const active = order.filter((d) => (task.days_of_week || []).includes(d)).map((d) => days[d]);
+    return active.length ? active.join(', ') : I.t('repeat_custom');
   }
 
   function openModal(id) {
@@ -72,7 +77,7 @@
   }
 
   function renderWeekStrips(store, today) {
-    const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+    const dayNames = I.getDayNames();
     const desktopStrip = $('weekStrip');
     const mobileStrip = $('mobileWeekStrip');
     if (desktopStrip) desktopStrip.innerHTML = '';
@@ -146,36 +151,46 @@
     });
     const avg = activeDays > 0 ? Math.round(sumPct / activeDays) : 0;
 
-    // Desktop Sidebar Overview
     $('sidebarPercentText').textContent = summary.percent + '%';
     $('sidebarProgressFill').style.width = summary.percent + '%';
-    $('sidebarCountText').textContent = summary.done + ' / ' + summary.total + ' selesai (F ' + summary.fixedDone + '/' + summary.fixedTotal + ' • T ' + summary.tempDone + '/' + summary.tempTotal + ')';
-    $('sidebarStreakValue').textContent = streak + ' Hari';
+    $('sidebarCountText').textContent = I.t('done_summary', {
+      done: summary.done,
+      total: summary.total,
+      fd: summary.fixedDone,
+      ft: summary.fixedTotal,
+      td: summary.tempDone,
+      tt: summary.tempTotal
+    });
+    $('sidebarStreakValue').textContent = I.t('streak_days', { count: streak });
     $('sidebarOverdueValue').textContent = String(overdue.length);
     $('sidebarWeeklyAvg').textContent = avg + '%';
     renderMiniChart($('sidebarMiniChart'), weekly);
 
-    // Mobile Summary Strip & Stats Tab
     $('mobileProgressPill').textContent = summary.percent + '% • ' + summary.done + '/' + summary.total;
     const mOverduePill = $('mobileOverduePill');
-    mOverduePill.textContent = overdue.length + ' tertunda';
+    mOverduePill.textContent = I.t('m_pill_overdue', { count: overdue.length });
     mOverduePill.classList.toggle('hidden', overdue.length === 0);
 
     const circumference = 2 * Math.PI * 33;
     const offsetPx = circumference - (summary.percent / 100) * circumference;
     $('mobileRingFill').style.strokeDashoffset = String(offsetPx);
     $('mobileRingText').textContent = summary.percent + '%';
-    $('mobileProgressCount').textContent = summary.done + ' / ' + summary.total + ' Tugas';
-    $('mobileProgressSplit').textContent = 'Fixed ' + summary.fixedDone + '/' + summary.fixedTotal + ' • Temp ' + summary.tempDone + '/' + summary.tempTotal;
-    $('mobileStreakValue').textContent = streak + ' Hari';
-    $('mobileOverdueValue').textContent = overdue.length + ' Tugas';
-    $('mobileWeeklyAvg').textContent = avg + '% rata-rata';
+    $('mobileProgressCount').textContent = I.t('tasks_count', { done: summary.done, total: summary.total });
+    $('mobileProgressSplit').textContent = I.t('split_count', {
+      fd: summary.fixedDone,
+      ft: summary.fixedTotal,
+      td: summary.tempDone,
+      tt: summary.tempTotal
+    });
+    $('mobileStreakValue').textContent = I.t('streak_days', { count: streak });
+    $('mobileOverdueValue').textContent = I.t('overdue_tasks', { count: overdue.length });
+    $('mobileWeeklyAvg').textContent = I.t('avg_pct', { pct: avg });
     renderMiniChart($('mobileMiniChart'), weekly);
   }
 
   function updateNextReminderDisplay(nextItem) {
     const timeText = nextItem ? nextItem.timeStr : '--:--';
-    const subText = nextItem ? S.formatShortDate(nextItem.dateStr) + ' • ' + nextItem.task.title : 'Tidak ada pengingat';
+    const subText = nextItem ? S.formatShortDate(nextItem.dateStr) + ' • ' + nextItem.task.title : I.t('no_reminder');
     if ($('sidebarNextRemValue')) $('sidebarNextRemValue').textContent = timeText;
     if ($('sidebarNextRemSub')) $('sidebarNextRemSub').textContent = subText;
     if ($('mobileRemPill')) $('mobileRemPill').textContent = nextItem ? '⏰ ' + timeText : '--:--';
@@ -194,29 +209,29 @@
     const card = document.createElement('div');
     card.className = 'task-card' + (isDone || isSkipped ? ' is-done' : '') + (isOverdue ? ' is-overdue' : '');
 
-    const prioChip = task.priority === 'high' ? '<span class="chip prio-high">PENTING</span>' : '';
+    const prioChip = task.priority === 'high' ? '<span class="chip prio-high">' + I.t('priority_high') + '</span>' : '';
     const remChip = task.reminder_enabled && task.reminder_time ? '<span class="chip reminder">⏰ ' + escapeHtml(task.reminder_time) + '</span>' : '';
     const scheduleChip = isFixed
       ? '<span class="chip">↻ ' + escapeHtml(getRepeatLabel(task)) + '</span>'
-      : '<span class="chip ' + (isOverdue ? 'overdue' : '') + '">' + (isOverdue ? 'Tertunda • ' : '') + escapeHtml(S.formatShortDate(task.scheduled_date)) + '</span>';
+      : '<span class="chip ' + (isOverdue ? 'overdue' : '') + '">' + (isOverdue ? I.t('overdue_label') + ' • ' : '') + escapeHtml(S.formatShortDate(task.scheduled_date)) + '</span>';
 
     const statusChip = isDone
-      ? '<span class="chip done-tag">Selesai</span>'
+      ? '<span class="chip done-tag">' + I.t('status_done') + '</span>'
       : isSkipped
-        ? '<span class="chip">Dilewati</span>'
+        ? '<span class="chip">' + I.t('status_skipped') + '</span>'
         : '';
 
     card.innerHTML =
-      '<button type="button" class="task-check" title="Selesai">' + (isDone ? '✓' : isSkipped ? '–' : '') + '</button>' +
+      '<button type="button" class="task-check" title="' + I.t('status_done') + '">' + (isDone ? '✓' : isSkipped ? '–' : '') + '</button>' +
       '<div class="task-body">' +
       '  <div class="task-title">' + escapeHtml(task.title) + '</div>' +
       (task.notes ? '<div class="task-notes">' + escapeHtml(task.notes) + '</div>' : '') +
       '  <div class="task-meta">' + scheduleChip + remChip + prioChip + statusChip + '</div>' +
       '</div>' +
       '<div class="task-actions">' +
-      (isFixed ? '<button type="button" class="task-act-btn btn-skip" title="Skip hari ini">⏭</button>' : '') +
-      '<button type="button" class="task-act-btn btn-edit" title="Edit">✎</button>' +
-      '<button type="button" class="task-act-btn ' + (lockAllowed ? 'delete-unlocked' : 'delete-locked') + '" title="' + (lockAllowed ? 'Hapus' : 'Terkunci sampai selesai') + '">' + (lockAllowed ? '🗑' : '🔒') + '</button>' +
+      (isFixed ? '<button type="button" class="task-act-btn btn-skip" title="' + I.t('btn_skip_today') + '">⏭</button>' : '') +
+      '<button type="button" class="task-act-btn btn-edit" title="' + I.t('btn_edit') + '">✎</button>' +
+      '<button type="button" class="task-act-btn ' + (lockAllowed ? 'delete-unlocked' : 'delete-locked') + '" title="' + (lockAllowed ? I.t('btn_delete') : I.t('delete_locked_tip')) + '">' + (lockAllowed ? '🗑' : '🔒') + '</button>' +
       '</div>';
 
     card.querySelector('.task-check').addEventListener('click', () => {
@@ -246,13 +261,13 @@
       const freshStore = S.loadStore();
       const res = S.deleteTask(freshStore, task.id, Sync.isCloudSignedIn());
       if (!res.ok && res.reason === 'locked_until_done') {
-        showToast('Selesaikan dulu sebelum menghapus.', 'warn');
+        showToast(I.t('toast_locked_delete'), 'warn');
         return;
       }
       if (res.ok) {
         Reminders.cancelTaskSnooze(task.id);
         commitStoreAndRefresh(freshStore);
-        showToast('Tugas dihapus.', 'success');
+        showToast(I.t('toast_deleted'), 'success');
       }
     });
 
@@ -268,7 +283,7 @@
     fixedList.innerHTML = '';
 
     if (fixedTasks.length === 0) {
-      fixedList.innerHTML = '<div class="empty-state">Belum ada rutinitas Fixed hari ini.</div>';
+      fixedList.innerHTML = '<div class="empty-state">' + I.t('empty_fixed') + '</div>';
     } else {
       fixedTasks.forEach((task) => {
         const log = S.getFixedLog(store, task.id, selectedDate);
@@ -300,7 +315,7 @@
     tempList.innerHTML = '';
 
     if (tempTasks.length === 0) {
-      tempList.innerHTML = '<div class="empty-state">Tidak ada jadwal Temporary di tanggal ini.</div>';
+      tempList.innerHTML = '<div class="empty-state">' + I.t('empty_temp') + '</div>';
     } else {
       tempTasks.forEach((t) => {
         tempList.appendChild(
@@ -319,7 +334,7 @@
     upcomingList.innerHTML = '';
     upcomingList.classList.toggle('hidden', !upcomingExpanded);
     if (upcoming.length === 0) {
-      upcomingList.innerHTML = '<div class="empty-state">Tidak ada jadwal mendatang.</div>';
+      upcomingList.innerHTML = '<div class="empty-state">' + I.t('empty_upcoming') + '</div>';
     } else {
       upcoming.forEach((t) => upcomingList.appendChild(buildTaskCard(t, { store: store, isDone: Boolean(t.is_done) })));
     }
@@ -342,76 +357,63 @@
     }
   }
 
-  function updateAccountIndicators(syncState) {
-    const dotClass = 'status-dot ' + (syncState && syncState.status ? syncState.status : (Sync.isCloudSignedIn() ? 'synced' : 'local'));
-    if ($('syncDot')) $('syncDot').className = dotClass;
-    if ($('mobileSyncDot')) $('mobileSyncDot').className = dotClass;
-
+  function getActiveIdentity(store) {
     if (Sync.isCloudSignedIn()) {
       const info = Sync.getUserDisplayInfo();
-      const name = (info && info.name) || 'Akun Cloud';
-      if ($('accountLabel')) $('accountLabel').textContent = name;
-      if ($('accountSubLabel')) $('accountSubLabel').textContent = (info && info.email) || 'Tersinkron';
-      renderAvatar($('accountAvatar'), info, name);
-      renderAvatar($('mobileAccountAvatar'), info, name);
-    } else {
-      const activeKey = S.getActiveAccountKey();
-      const p = S.getProfiles().find((x) => x.id === activeKey);
-      const name = p ? p.name : 'Personal';
-      if ($('accountLabel')) $('accountLabel').textContent = name;
-      if ($('accountSubLabel')) $('accountSubLabel').textContent = 'Lokal • ' + S.getDeviceId();
-      renderAvatar($('accountAvatar'), null, name);
-      renderAvatar($('mobileAccountAvatar'), null, name);
+      return {
+        name: (info && info.name) || 'User',
+        sub: (info && info.email) || I.t('synced_auto'),
+        avatarUrl: (info && info.avatarUrl) || '',
+        isCloud: true
+      };
     }
+    const name = (store && store.settings && store.settings.custom_name) || I.t('local_account');
+    const avatarUrl = (store && store.settings && store.settings.custom_avatar) || '';
+    return {
+      name: name,
+      sub: I.t('offline_device'),
+      avatarUrl: avatarUrl,
+      isCloud: false
+    };
+  }
+
+  function updateAccountIndicators(syncState) {
+    const store = S.loadStore();
+    const id = getActiveIdentity(store);
+    const dotClass = 'status-dot ' + (syncState && syncState.status ? syncState.status : (id.isCloud ? 'synced' : 'local'));
+    if ($('syncDot')) $('syncDot').className = dotClass;
+    if ($('mobileSyncDot')) $('mobileSyncDot').className = dotClass;
+    if ($('accountLabel')) $('accountLabel').textContent = id.name;
+    if ($('accountSubLabel')) $('accountSubLabel').textContent = id.sub;
+    renderAvatar($('accountAvatar'), id, id.name);
+    renderAvatar($('mobileAccountAvatar'), id, id.name);
   }
 
   function renderAccountModal() {
-    const activeKey = S.getActiveAccountKey();
-    const profiles = S.getProfiles();
-    const isCloud = Sync.isCloudSignedIn();
-    const info = Sync.getUserDisplayInfo();
+    const store = S.loadStore();
+    const id = getActiveIdentity(store);
+    const isCloud = id.isCloud;
 
-    $('deviceIdBadge').textContent = S.getDeviceId();
+    $('accModeTitle').textContent = id.name;
+    $('accModeSub').textContent = isCloud ? id.sub + ' • ' + I.t('synced_auto') : id.sub;
+    renderAvatar($('accModalAvatar'), id, id.name);
+    $('btnForceSync').classList.toggle('hidden', !isCloud);
 
-    if (isCloud && info) {
-      $('accModeTitle').textContent = info.name;
-      $('accModeSub').textContent = info.email + ' • Sinkron otomatis';
-      renderAvatar($('accModalAvatar'), info, info.name);
-      $('btnForceSync').classList.remove('hidden');
-    } else {
-      const p = profiles.find((x) => x.id === activeKey) || profiles[0];
-      const name = p ? p.name : 'Personal';
-      $('accModeTitle').textContent = name;
-      $('accModeSub').textContent = 'Perangkat ini (' + S.getDeviceId() + ')';
-      renderAvatar($('accModalAvatar'), null, name);
-      $('btnForceSync').classList.add('hidden');
-    }
-
-    const chipsWrap = $('localProfilesList');
-    chipsWrap.innerHTML = '';
-    profiles.forEach((p) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'profile-chip' + (!isCloud && activeKey === p.id ? ' active' : '');
-      btn.textContent = p.name;
-      btn.addEventListener('click', async () => {
-        if (Sync.isCloudSignedIn()) await Sync.signOut();
-        S.setActiveAccountKey(p.id);
-        Reminders.resetAccountReminders();
-        renderAll();
-        renderAccountModal();
-        showToast('Profil "' + p.name + '" aktif.', 'success');
-      });
-      chipsWrap.appendChild(btn);
-    });
+    // Edit Profile fields
+    $('inputProfileName').value = id.name;
+    const previewAvatar = draftAvatarDataUrl !== undefined ? { avatarUrl: draftAvatarDataUrl } : id;
+    renderAvatar($('editProfileAvatarPreview'), previewAvatar, id.name);
+    const hasPhoto = Boolean(previewAvatar.avatarUrl);
+    $('btnRemoveAvatar').classList.toggle('hidden', !hasPhoto);
 
     const configured = Sync.isConfigured();
     $('cloudNotConfiguredBox').classList.toggle('hidden', configured);
     $('cloudSignedOutBox').classList.toggle('hidden', !configured || isCloud);
     $('cloudSignedInBox').classList.toggle('hidden', !configured || !isCloud);
-    if (isCloud && info) {
-      $('cloudUserEmail').textContent = info.email;
-    } else if (configured && !isCloud) {
+
+    if (isCloud) {
+      $('cloudConnectedText').textContent = I.t('cloud_connected_msg', { email: id.sub });
+    } else if (configured) {
       const recent = Sync.getLastCloudUser();
       const chip = $('recentCloudChip');
       if (chip) {
@@ -433,7 +435,7 @@
     listEl.innerHTML = '';
     const allFixed = S.getActiveTasks(store).filter((t) => t.category === 'fixed');
     if (allFixed.length === 0) {
-      listEl.innerHTML = '<div class="empty-state">Belum ada rutinitas Fixed.</div>';
+      listEl.innerHTML = '<div class="empty-state">' + I.t('empty_all_fixed') + '</div>';
       return;
     }
     allFixed.forEach((task) => {
@@ -441,15 +443,15 @@
       card.className = 'task-card' + (task.is_paused ? ' is-done' : '');
       card.innerHTML =
         '<div class="task-body">' +
-        '  <div class="task-title">' + escapeHtml(task.title) + (task.is_paused ? ' <span class="chip">Dijeda</span>' : '') + '</div>' +
+        '  <div class="task-title">' + escapeHtml(task.title) + (task.is_paused ? ' <span class="chip">' + I.t('status_paused') + '</span>' : '') + '</div>' +
         '  <div class="task-meta"><span class="chip">↻ ' + escapeHtml(getRepeatLabel(task)) + '</span>' +
         (task.reminder_enabled && task.reminder_time ? '<span class="chip reminder">⏰ ' + escapeHtml(task.reminder_time) + '</span>' : '') +
         '  </div>' +
         '</div>' +
         '<div class="task-actions" style="opacity:1">' +
-        '  <button type="button" class="btn btn-soft btn-xs btn-pause">' + (task.is_paused ? 'Aktifkan' : 'Jeda') + '</button>' +
-        '  <button type="button" class="task-act-btn btn-edit-f" title="Edit">✎</button>' +
-        '  <button type="button" class="task-act-btn delete-unlocked btn-del-f" title="Hapus">🗑</button>' +
+        '  <button type="button" class="btn btn-soft btn-xs btn-pause">' + (task.is_paused ? I.t('btn_activate') : I.t('btn_pause')) + '</button>' +
+        '  <button type="button" class="task-act-btn btn-edit-f" title="' + I.t('btn_edit') + '">✎</button>' +
+        '  <button type="button" class="task-act-btn delete-unlocked btn-del-f" title="' + I.t('btn_delete') + '">🗑</button>' +
         '</div>';
 
       card.querySelector('.btn-pause').addEventListener('click', () => {
@@ -484,15 +486,18 @@
   }
 
   function syncCustomDayChips() {
+    const names = I.getDayNames();
     document.querySelectorAll('#customDaysWrap .day-chip').forEach((btn) => {
-      btn.classList.toggle('active', editingCustomDays.includes(Number(btn.getAttribute('data-day'))));
+      const d = Number(btn.getAttribute('data-day'));
+      btn.textContent = names[d];
+      btn.classList.toggle('active', editingCustomDays.includes(d));
     });
   }
 
   function openTaskModal(defaultCategory, existingTask) {
     const store = S.loadStore();
     const isEdit = Boolean(existingTask);
-    $('taskModalTitle').textContent = isEdit ? 'Edit Tugas' : 'Tugas Baru';
+    $('taskModalTitle').textContent = isEdit ? I.t('modal_task_edit') : I.t('modal_task_new');
     $('taskIdInput').value = isEdit ? existingTask.id : '';
     $('taskTitleInput').value = isEdit ? existingTask.title : '';
     $('taskNotesInput').value = isEdit ? existingTask.notes || '' : '';
@@ -524,15 +529,12 @@
 
   function openSettingsModal() {
     const store = S.loadStore();
-    const creds = S.getCloudCreds();
+    $('settingLanguage').value = store.settings.language === 'en' ? 'en' : 'id';
     $('settingTempLockMode').value = store.settings.temporary_lock_mode;
     $('settingAutoCleanDone').checked = Boolean(store.settings.auto_clean_done_temporary);
     $('settingSoundEnabled').checked = Boolean(store.settings.sound_enabled);
     $('settingSnoozeMinutes').value = String(store.settings.snooze_minutes || 15);
     $('settingLaunchOnBoot').checked = Boolean(store.settings.launch_on_boot);
-    $('settingSupabaseUrl').value = creds.supabaseUrl;
-    $('settingSupabaseKey').value = creds.supabaseAnonKey;
-    $('settingGithubRepo').value = creds.githubRepo;
     $('currentVersionInfo').textContent = 'v' + Updater.getInstalledVersion();
     $('desktopStartupRow').classList.toggle('hidden', !global.electronAPI);
     openModal('settingsModal');
@@ -545,16 +547,25 @@
     document.querySelectorAll('.bottom-nav-btn').forEach((b) => {
       b.classList.toggle('active', b.getAttribute('data-mtab') === tab);
     });
-    const titles = { today: 'Markly', fixed: 'Fixed Schedule', temporary: 'Temporary', stats: 'Statistik' };
+    const titles = {
+      today: 'Markly',
+      fixed: I.t('fixed_schedule'),
+      temporary: I.t('temporary'),
+      stats: I.t('stats')
+    };
     if ($('mobileHeaderTitle')) $('mobileHeaderTitle').textContent = titles[tab] || 'Markly';
   }
 
   function renderAll() {
     const store = S.loadStore();
+    I.setLang(store.settings.language || 'id');
+    I.applyDomTranslations(document);
     applyTheme(store.settings.theme);
     renderDashboard(store);
     renderLists(store);
     updateAccountIndicators();
+    syncCustomDayChips();
+    setMobileTab(activeMobileTab);
   }
 
   function toggleTheme() {
@@ -562,6 +573,45 @@
     store.settings.theme = store.settings.theme === 'dark' ? 'light' : 'dark';
     if (Sync.isCloudSignedIn()) S.queueOutbox(store, { type: 'upsert_settings' });
     commitStoreAndRefresh(store);
+  }
+
+  function compressAvatarFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Read error'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Invalid image'));
+        img.onload = () => {
+          const size = 160;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = Math.floor((img.width - minSide) / 2);
+          const sy = Math.floor((img.height - minSide) / 2);
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          resolve(canvas.toDataURL('image/jpeg', 0.78));
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function handleAvatarInput(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    compressAvatarFile(file)
+      .then((dataUrl) => {
+        draftAvatarDataUrl = dataUrl;
+        const name = $('inputProfileName').value.trim() || 'P';
+        renderAvatar($('editProfileAvatarPreview'), { avatarUrl: dataUrl }, name);
+        $('btnRemoveAvatar').classList.remove('hidden');
+      })
+      .catch(() => showToast(I.t('toast_avatar_too_big'), 'warn'))
+      .finally(() => { e.target.value = ''; });
   }
 
   function bindEvents() {
@@ -615,11 +665,11 @@
       const store = S.loadStore();
       const removed = S.clearDoneTemporaryTasks(store, null, Sync.isCloudSignedIn());
       if (removed === 0) {
-        showToast('Belum ada tugas selesai untuk dibersihkan.', 'warn');
+        showToast(I.t('toast_nothing_to_clear'), 'warn');
         return;
       }
       commitStoreAndRefresh(store);
-      showToast(removed + ' tugas dibersihkan.', 'success');
+      showToast(I.t('toast_cleared', { count: removed }), 'success');
     });
 
     $('btnToggleUpcoming').addEventListener('click', () => {
@@ -667,31 +717,56 @@
       S.upsertTask(store, payload, Sync.isCloudSignedIn());
       commitStoreAndRefresh(store);
       closeModal('taskModal');
-      showToast(id ? 'Tugas diperbarui.' : 'Tugas ditambahkan.', 'success');
+      showToast(id ? I.t('toast_updated') : I.t('toast_added'), 'success');
     });
 
-    const openAcc = () => { renderAccountModal(); openModal('accountModal'); };
+    const openAcc = () => {
+      draftAvatarDataUrl = undefined;
+      renderAccountModal();
+      openModal('accountModal');
+    };
     $('btnAccountPill').addEventListener('click', openAcc);
     $('btnMobileAccount').addEventListener('click', openAcc);
 
-    $('btnCreateLocalProfile').addEventListener('click', async () => {
-      const name = $('newLocalProfileInput').value.trim();
-      if (!name) return;
-      if (Sync.isCloudSignedIn()) await Sync.signOut();
-      const p = S.createProfile(name);
-      if (p) {
-        $('newLocalProfileInput').value = '';
-        S.setActiveAccountKey(p.id);
-        Reminders.resetAccountReminders();
+    $('inputProfileAvatar').addEventListener('change', handleAvatarInput);
+    $('inputProfileAvatarBtn').addEventListener('change', handleAvatarInput);
+
+    $('btnRemoveAvatar').addEventListener('click', () => {
+      draftAvatarDataUrl = '';
+      const name = $('inputProfileName').value.trim() || 'P';
+      renderAvatar($('editProfileAvatarPreview'), null, name);
+      $('btnRemoveAvatar').classList.add('hidden');
+    });
+
+    $('btnSaveProfile').addEventListener('click', async () => {
+      const btn = $('btnSaveProfile');
+      const newName = $('inputProfileName').value.trim();
+      btn.disabled = true;
+      try {
+        if (Sync.isCloudSignedIn()) {
+          const updates = { name: newName };
+          if (draftAvatarDataUrl !== undefined) updates.avatarUrl = draftAvatarDataUrl;
+          await Sync.updateUserProfile(updates);
+        } else {
+          const store = S.loadStore();
+          store.settings.custom_name = newName;
+          if (draftAvatarDataUrl !== undefined) store.settings.custom_avatar = draftAvatarDataUrl;
+          S.saveStore(store);
+        }
+        draftAvatarDataUrl = undefined;
         renderAll();
         renderAccountModal();
-        showToast('Profil "' + p.name + '" dibuat.', 'success');
+        showToast(I.t('toast_profile_saved'), 'success');
+      } catch (err) {
+        showToast(err.message || I.t('toast_avatar_too_big'), 'warn');
+      } finally {
+        btn.disabled = false;
       }
     });
 
     $('btnForceSync').addEventListener('click', async () => {
       const ok = await Sync.syncNow();
-      showToast(ok ? 'Tersinkron.' : 'Gagal sync, cek koneksi.', ok ? 'success' : 'warn');
+      showToast(ok ? I.t('toast_synced') : I.t('toast_sync_failed'), ok ? 'success' : 'warn');
     });
 
     if ($('recentCloudChip')) {
@@ -713,23 +788,23 @@
         const name = $('authNameInput') ? $('authNameInput').value.trim() : '';
         if (btn) {
           btn.disabled = true;
-          btn.textContent = 'Memproses...';
+          btn.textContent = I.t('btn_processing');
         }
         try {
           const res = await Sync.smartSignInOrUp(email, password, name);
           if (res.mode === 'confirm_needed') {
-            showToast('Akun dibuat! Matikan Confirm Email di Supabase atau cek inbox.', 'warn');
+            showToast(I.t('toast_confirm_needed'), 'warn');
           } else {
             Reminders.resetAccountReminders();
             closeModal('accountModal');
-            showToast('Tersambung & tersinkron!', 'success');
+            showToast(I.t('toast_login_ok'), 'success');
           }
         } catch (err) {
-          showToast(err.message || 'Login gagal', 'warn');
+          showToast(err.message || I.t('toast_login_fail'), 'warn');
         } finally {
           if (btn) {
             btn.disabled = false;
-            btn.textContent = 'Masuk & Sinkronkan';
+            btn.textContent = I.t('btn_login_sync');
           }
         }
       });
@@ -738,8 +813,9 @@
     $('btnCloudSignOut').addEventListener('click', async () => {
       await Sync.signOut();
       Reminders.resetAccountReminders();
+      draftAvatarDataUrl = undefined;
       renderAccountModal();
-      showToast('Keluar akun.', 'success');
+      showToast(I.t('toast_signed_out'), 'success');
     });
 
     $('btnOpenSettings').addEventListener('click', openSettingsModal);
@@ -751,39 +827,35 @@
       if (res && res.message) showToast(res.message, res.status === 'error' ? 'warn' : 'success');
     });
 
+    $('settingLanguage').addEventListener('change', (e) => {
+      const lang = e.target.value === 'en' ? 'en' : 'id';
+      const store = S.loadStore();
+      store.settings.language = lang;
+      S.saveStore(store);
+      renderAll();
+    });
+
     $('btnSaveSettings').addEventListener('click', async () => {
       const store = S.loadStore();
+      const lang = $('settingLanguage').value === 'en' ? 'en' : 'id';
+      store.settings.language = lang;
       store.settings.temporary_lock_mode = $('settingTempLockMode').value;
       store.settings.auto_clean_done_temporary = $('settingAutoCleanDone').checked;
       store.settings.sound_enabled = $('settingSoundEnabled').checked;
       store.settings.snooze_minutes = Number($('settingSnoozeMinutes').value || 15);
       store.settings.launch_on_boot = $('settingLaunchOnBoot').checked;
+
       if (global.electronAPI && typeof global.electronAPI.setLaunchOnBoot === 'function') {
         global.electronAPI.setLaunchOnBoot(store.settings.launch_on_boot);
       }
 
-      const prevCreds = S.getCloudCreds();
-      const nextCreds = {
-        supabaseUrl: $('settingSupabaseUrl').value.trim(),
-        supabaseAnonKey: $('settingSupabaseKey').value.trim(),
-        githubRepo: $('settingGithubRepo').value.trim()
-      };
-      S.saveCloudCreds(nextCreds);
-
-      if (Sync.isCloudSignedIn()) S.queueOutbox(store, { type: 'upsert_settings' });
-      commitStoreAndRefresh(store);
-
-      if (prevCreds.supabaseUrl !== nextCreds.supabaseUrl || prevCreds.supabaseAnonKey !== nextCreds.supabaseAnonKey) {
-        await Sync.init({
-          onDataUpdated: () => {
-            Reminders.syncNativeAlarms(S.loadStore());
-            renderAll();
-          },
-          onStatusChanged: updateAccountIndicators
-        });
+      if (Sync.isCloudSignedIn()) {
+        S.queueOutbox(store, { type: 'upsert_settings' });
+        Sync.updateUserProfile({ language: lang }).catch(() => {});
       }
+      commitStoreAndRefresh(store);
       closeModal('settingsModal');
-      showToast('Disimpan.', 'success');
+      showToast(I.t('toast_saved'), 'success');
     });
 
     $('btnExportBackup').addEventListener('click', () => {
@@ -804,16 +876,16 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(String(reader.result || '{}'));
-          if (!Array.isArray(parsed.tasks)) throw new Error('File tidak valid');
+          if (!Array.isArray(parsed.tasks)) throw new Error('Invalid file');
           const store = S.loadStore();
           store.tasks = parsed.tasks;
           store.taskLogs = parsed.taskLogs || {};
           if (parsed.settings) store.settings = Object.assign({}, store.settings, parsed.settings);
           commitStoreAndRefresh(store);
           closeModal('settingsModal');
-          showToast('Backup diimpor.', 'success');
+          showToast(I.t('toast_import_ok'), 'success');
         } catch (err) {
-          showToast('Gagal impor: ' + err.message, 'warn');
+          showToast(I.t('toast_import_fail', { err: err.message }), 'warn');
         }
       };
       reader.readAsText(file);
@@ -840,9 +912,9 @@
           S.toggleTemporaryDone(fresh, t.id, Sync.isCloudSignedIn());
         }
         commitStoreAndRefresh(fresh);
-        showToast('Tugas selesai!', 'success');
+        showToast(I.t('toast_done'), 'success');
       },
-      onSnooze: (mins) => showToast('Ditunda ' + mins + ' menit.', 'success'),
+      onSnooze: (mins) => showToast(I.t('toast_snoozed', { mins: mins }), 'success'),
       onNextReminderChanged: updateNextReminderDisplay
     });
 

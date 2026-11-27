@@ -982,3 +982,38 @@ html[data-theme="light"] .task-card.is-done .task-check { color: #fff; }
   flex-direction: column;
   gap: 8px;
 }
+
+/* Profile Edit Row */
+.avatar-circle.xl {
+  width: 56px;
+  height: 56px;
+  font-size: 21px;
+}
+.profile-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.avatar-upload-btn {
+  cursor: pointer;
+  flex-shrink: 0;
+  border-radius: 50%;
+  transition: transform var(--transition), filter var(--transition);
+}
+.avatar-upload-btn:hover {
+  transform: scale(1.04);
+  filter: brightness(1.08);
+}
+.profile-edit-fields {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.profile-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
