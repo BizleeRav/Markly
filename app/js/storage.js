@@ -6,6 +6,7 @@
 
   const PROFILES_KEY = 'markly_profiles_v1';
   const ACTIVE_ACCOUNT_KEY = 'markly_active_account_v1';
+  const DEVICE_ID_KEY = 'markly_device_id_v1';
   const CLOUD_CREDS_KEY = 'markly_cloud_creds_v1';
   const FIRED_REMINDERS_PREFIX = 'markly_fired_v1_';
   const DATA_PREFIX = 'markly_data_v1_';
@@ -478,9 +479,19 @@
     writeJson(FIRED_REMINDERS_PREFIX + (accountKey || getActiveAccountKey()), cleaned);
   }
 
+  function getDeviceId() {
+    let devId = localStorage.getItem(DEVICE_ID_KEY);
+    if (!devId) {
+      devId = 'DEV-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+      localStorage.setItem(DEVICE_ID_KEY, devId);
+    }
+    return devId;
+  }
+
   global.MarklyStorage = {
     DEFAULT_SETTINGS,
     generateId,
+    getDeviceId,
     toLocalDateStr,
     parseLocalDate,
     addDays,

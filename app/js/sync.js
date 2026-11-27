@@ -1,5 +1,8 @@
 /**
- * Markly Multi-User Cloud Sync Engine (Supabase Auth + RLS + Realtime + Offline Outbox)
+ * Markly Multi-User Cloud Sync Engine
+ * - Supabase Auth (Google 1-Click OAuth + Email/Password)
+ * - Row Level Security isolation per account
+ * - Realtime cross-device sync (Laptop <-> Android) + Offline Outbox
  */
 (function (global) {
   'use strict';
@@ -11,6 +14,7 @@
   let syncInProgress = false;
   let onDataUpdatedCb = null;
   let onStatusChangedCb = null;
+  let listenersBound = false;
 
   function emitStatus(status, detail) {
     if (typeof onStatusChangedCb === 'function') {
@@ -20,17 +24,86 @@
 
   function isConfigured() {
     const creds = S.getCloudCreds();
-    return Boolean(creds.supabaseUrl && creds.supabaseAnonKey && global.supabase && typeof global.supabase.createClient === 'function');
+    return Boolean(
+      creds.supabaseUrl &&
+      creds.supabaseAnonKey &&
+      global.supabase &&
+      typeof global.supabase.createClient === 'function'
+    );
+  }
+
+  function getOAuthRedirectUrl() {
+    const cfg = global.MARKLY_CONFIG || {};
+    if (global.electronAPI && global.electronAPI.isElectron) {
+      return cfg.desktopOAuthRedirect || 'http://127.0.0.1:43821/auth/callback';
+    }
+    if (global.MarklyAndroid && global.MarklyAndroid.isAndroidApp && global.MarklyAndroid.isAndroidApp()) {
+      return cfg.androidOAuthRedirect || 'markly://auth-callback';
+    }
+    return global.location.href.split('#')[0].split('?')[0];
+  }
+
+  async function handleAuthCallbackUrl(callbackUrl) {
+    if (!client || !callbackUrl) return false;
+    try {
+      const parsed = new URL(callbackUrl);
+      const errMsg = parsed.searchParams.get('error_description') || parsed.searchParams.get('error');
+      if (errMsg) {
+        emitStatus('offline', errMsg);
+        return false;
+      }
+
+      const code = parsed.searchParams.get('code');
+      if (code) {
+        const { error } = await client.auth.exchangeCodeForSession(code);
+        if (error) throw error;
+        return true;
+      }
+
+      if (parsed.hash && parsed.hash.length > 1) {
+        const hashParams = new URLSearchParams(parsed.hash.slice(1));
+        const accessToken = hashParams.get('access_token');
+        const refreshToken = hashParams.get('refresh_token');
+        if (accessToken && refreshToken) {
+          const { error } = await client.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken
+          });
+          if (error) throw error;
+          return true;
+        }
+      }
+    } catch (err) {
+      console.warn('[Sync] OAuth callback failed:', err);
+      emitStatus('offline', 'Login Google gagal');
+    }
+    return false;
+  }
+
+  function bindGlobalAuthListeners() {
+    if (listenersBound) return;
+    listenersBound = true;
+
+    if (global.electronAPI && typeof global.electronAPI.onOAuthCallback === 'function') {
+      global.electronAPI.onOAuthCallback((url) => {
+        handleAuthCallbackUrl(url);
+      });
+    }
+
+    global.__marklyHandleAuthCallback = function (url) {
+      handleAuthCallbackUrl(url);
+    };
   }
 
   async function init(callbacks) {
     onDataUpdatedCb = callbacks && callbacks.onDataUpdated;
     onStatusChangedCb = callbacks && callbacks.onStatusChanged;
+    bindGlobalAuthListeners();
 
     if (!isConfigured()) {
       client = null;
       currentUser = null;
-      emitStatus('local', 'Local Profile');
+      emitStatus('local', 'Perangkat Lokal');
       return;
     }
 
@@ -40,7 +113,8 @@
         auth: {
           persistSession: true,
           autoRefreshToken: true,
-          detectSessionInUrl: false
+          detectSessionInUrl: false,
+          flowType: 'pkce'
         }
       });
 
@@ -49,12 +123,17 @@
         await handleSignedInUser(data.session.user);
       } else {
         currentUser = null;
-        emitStatus('local', 'Cloud siap (belum login)');
+        emitStatus('local', 'Cloud siap');
       }
 
       client.auth.onAuthStateChange(async (event, session) => {
-        if (event === 'SIGNED_IN' && session && session.user) {
-          await handleSignedInUser(session.user);
+        if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session && session.user) {
+          const prevId = currentUser ? currentUser.id : null;
+          if (prevId !== session.user.id) {
+            await handleSignedInUser(session.user);
+          } else {
+            currentUser = session.user;
+          }
         } else if (event === 'SIGNED_OUT') {
           await handleSignedOut();
         }
@@ -78,7 +157,7 @@
     currentUser = null;
     const firstProfile = S.getProfiles()[0].id;
     S.setActiveAccountKey(firstProfile);
-    emitStatus('local', 'Local Profile');
+    emitStatus('local', 'Perangkat Lokal');
     if (typeof onDataUpdatedCb === 'function') onDataUpdatedCb();
   }
 
@@ -116,6 +195,33 @@
     realtimeChannel = null;
   }
 
+  async function signInWithGoogle() {
+    if (!client) throw new Error('Supabase belum dikonfigurasi.');
+    const redirectTo = getOAuthRedirectUrl();
+    const { data, error } = await client.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: redirectTo,
+        skipBrowserRedirect: true,
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'select_account'
+        }
+      }
+    });
+    if (error) throw error;
+    if (!data || !data.url) throw new Error('URL login Google tidak diterima.');
+
+    if (global.electronAPI && typeof global.electronAPI.startGoogleOAuth === 'function') {
+      await global.electronAPI.startGoogleOAuth(data.url);
+    } else if (global.MarklyAndroid && typeof global.MarklyAndroid.openExternalUrl === 'function') {
+      global.MarklyAndroid.openExternalUrl(data.url);
+    } else {
+      global.open(data.url, '_blank');
+    }
+    return true;
+  }
+
   async function signIn(email, password) {
     if (!client) throw new Error('Supabase belum dikonfigurasi.');
     const { data, error } = await client.auth.signInWithPassword({ email: email, password: password });
@@ -147,7 +253,6 @@
     try {
       let store = S.loadStore(accountKey);
 
-      // 1. Flush outbox mutations first
       if (store.outbox.length > 0) {
         const remaining = [];
         for (const item of store.outbox) {
@@ -199,6 +304,7 @@
               const st = store.settings;
               const { error } = await client.from('user_settings').upsert({
                 user_id: currentUser.id,
+                display_name: getUserDisplayInfo().name || '',
                 theme: st.theme || 'dark',
                 temporary_lock_mode: st.temporary_lock_mode || 'strict',
                 auto_clean_done_temporary: Boolean(st.auto_clean_done_temporary),
@@ -216,7 +322,6 @@
         store.outbox = remaining;
       }
 
-      // 2. Pull remote state & merge by latest updated_at
       const [tasksRes, logsRes, settingsRes] = await Promise.all([
         client.from('tasks').select('*').eq('user_id', currentUser.id),
         client.from('task_logs').select('*').eq('user_id', currentUser.id),
@@ -238,13 +343,8 @@
       }
       store.tasks = Array.from(mergedTasksMap.values());
 
-      // Merge task logs (remote is authoritative for deletions unless queued in outbox)
-      const pendingDeleteLogs = new Set(
-        store.outbox.filter((o) => o.type === 'delete_log').map((o) => o.logId)
-      );
-      const pendingUpsertLogs = new Set(
-        store.outbox.filter((o) => o.type === 'upsert_log').map((o) => o.logId)
-      );
+      const pendingDeleteLogs = new Set(store.outbox.filter((o) => o.type === 'delete_log').map((o) => o.logId));
+      const pendingUpsertLogs = new Set(store.outbox.filter((o) => o.type === 'upsert_log').map((o) => o.logId));
       const mergedLogs = {};
       for (const rLog of (logsRes.data || [])) {
         if (!pendingDeleteLogs.has(rLog.id)) {
@@ -291,15 +391,31 @@
     return currentUser;
   }
 
+  function getUserDisplayInfo() {
+    if (!currentUser) return null;
+    const meta = currentUser.user_metadata || {};
+    const email = currentUser.email || '';
+    const name = meta.full_name || meta.name || (email ? email.split('@')[0] : 'Akun Cloud');
+    const avatarUrl = meta.avatar_url || meta.picture || '';
+    const provider = (currentUser.app_metadata && currentUser.app_metadata.provider) || '';
+    return {
+      name: name,
+      email: email,
+      avatarUrl: avatarUrl,
+      isGoogle: provider === 'google'
+    };
+  }
+
   global.MarklySync = {
     isConfigured,
     init,
+    signInWithGoogle,
     signIn,
     signUp,
     signOut,
     syncNow,
     isCloudSignedIn,
-    getCurrentUser
+    getCurrentUser,
+    getUserDisplayInfo
   };
 })(window);
-

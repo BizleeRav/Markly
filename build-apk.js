@@ -181,6 +181,12 @@ fs.writeFileSync(
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="markly" android:host="auth-callback" />
+            </intent-filter>
         </activity>
 
         <receiver
@@ -415,6 +421,13 @@ public class MarklyBridge {
             activity.downloadAndInstallUpdate(apkUrl);
         }
     }
+
+    @JavascriptInterface
+    public void openExternalUrl(String url) {
+        if (activity != null) {
+            activity.openExternalUrl(url);
+        }
+    }
 }
 `
 );
@@ -451,6 +464,7 @@ public class MainActivity extends Activity {
     private static final String LOCAL_APP_URL = "file:///android_asset/app/index.html";
     private static final String KEY_ALARM_IDS = "scheduled_alarm_ids_json";
     private WebView webView;
+    private String pendingAuthCallbackUrl = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -484,13 +498,53 @@ public class MainActivity extends Activity {
         webView = findViewById(R.id.webview);
         initWebView();
         requestNotificationPermission();
+        handleAuthIntent(getIntent());
         webView.loadUrl(LOCAL_APP_URL);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleAuthIntent(intent);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         dispatchPendingActions();
+        dispatchPendingAuthCallback();
+    }
+
+    private void handleAuthIntent(Intent intent) {
+        if (intent == null) return;
+        Uri uri = intent.getData();
+        if (uri != null && "markly".equals(uri.getScheme()) && "auth-callback".equals(uri.getHost())) {
+            pendingAuthCallbackUrl = uri.toString();
+            dispatchPendingAuthCallback();
+        }
+    }
+
+    public void openExternalUrl(String url) {
+        runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Exception e) {
+                Toast.makeText(this, "Gagal membuka browser: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    public void dispatchPendingAuthCallback() {
+        runOnUiThread(() -> {
+            if (webView == null || pendingAuthCallbackUrl == null || pendingAuthCallbackUrl.isEmpty()) return;
+            String quoted = JSONObject.quote(pendingAuthCallbackUrl);
+            pendingAuthCallbackUrl = null;
+            String js = "if (window.__marklyHandleAuthCallback) { window.__marklyHandleAuthCallback(" + quoted + "); }";
+            webView.evaluateJavascript(js, null);
+        });
     }
 
     private void requestNotificationPermission() {
@@ -520,6 +574,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 dispatchPendingActions();
+                dispatchPendingAuthCallback();
             }
         });
     }

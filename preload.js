@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
   restartAndInstallUpdate: () => ipcRenderer.send('restart-and-install-update'),
   onUpdateAvailable: (cb) => ipcRenderer.on('update-available', (_e, info) => cb(info)),
-  onUpdateDownloaded: (cb) => ipcRenderer.on('update-downloaded', (_e, info) => cb(info))
+  onUpdateDownloaded: (cb) => ipcRenderer.on('update-downloaded', (_e, info) => cb(info)),
+  startGoogleOAuth: (authUrl) => ipcRenderer.invoke('start-google-oauth', authUrl),
+  onOAuthCallback: (cb) => ipcRenderer.on('oauth-callback', (_e, callbackUrl) => cb(callbackUrl))
 });
-
