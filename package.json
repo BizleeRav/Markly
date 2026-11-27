@@ -1,0 +1,71 @@
+{
+  "name": "markly",
+  "version": "1.0.0",
+  "description": "Markly - Smart Fixed & Temporary To-Do Dashboard with Reminders and Multi-Device Sync",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build:win": "electron-builder --win",
+    "build:apk": "node build-apk.js",
+    "build:icons": "node scripts/generate-icons.js"
+  },
+  "author": "Markly",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BizleeRav/Markly.git"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "electron-updater": "^6.6.2"
+  },
+  "devDependencies": {
+    "electron": "^35.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.markly.app",
+    "productName": "Markly",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "BizleeRav",
+        "repo": "Markly",
+        "releaseType": "release"
+      }
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Markly-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "files": [
+      "app/**/*",
+      "build/icon.ico",
+      "build/icon.png",
+      "electron-main.js",
+      "preload.js",
+      "package.json",
+      "!app/js/vendor/.gitkeep"
+    ]
+  }
+}
+
