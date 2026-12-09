@@ -13,7 +13,7 @@
     <div class="titlebar-drag">
       <img src="icons/icon.png" alt="Markly" class="titlebar-logo" />
       <span class="titlebar-title">Markly</span>
-      <span id="titlebarVersion" class="titlebar-ver">v1.3.0</span>
+      <span id="titlebarVersion" class="titlebar-ver">v1.3.1</span>
     </div>
     <div class="titlebar-controls">
       <button id="btnWinMin" class="win-btn" title="Minimize">
@@ -321,63 +321,44 @@
     </div>
   </div>
 
-  <!-- MODAL: Add / Edit Task -->
+  <!-- MODAL: Add / Edit Task (Clean Modern Composer) -->
   <div id="taskModal" class="modal-backdrop hidden">
-    <div class="modal-card">
+    <div class="modal-card task-modal-card">
       <div class="modal-header">
         <h3 id="taskModalTitle" data-i18n="modal_task_new">Tugas Baru</h3>
         <button class="icon-btn modal-close" data-close="taskModal">&times;</button>
       </div>
-      <form id="taskForm" class="modal-body">
+      <form id="taskForm" class="modal-body task-modal-body">
         <input type="hidden" id="taskIdInput" />
         <input type="hidden" id="taskCategoryInput" value="temporary" />
 
-        <label class="field" id="taskListSelectField">
-          <span data-i18n="label_list">Masuk ke List</span>
-          <select id="taskListSelect"></select>
-        </label>
-
-        <label class="field hidden" id="taskInlineNewListField">
-          <span data-i18n="new_list">List Baru</span>
-          <input id="taskInlineNewListInput" type="text" data-i18n-placeholder="ph_list_title" placeholder="Judul list (bebas)" maxlength="60" />
-        </label>
-
-        <div class="segmented" id="categorySegmented">
-          <button type="button" class="seg-btn active" data-cat="temporary" data-i18n="schedule_once">Sekali Jalan</button>
-          <button type="button" class="seg-btn" data-cat="fixed" data-i18n="schedule_repeat">Berulang</button>
+        <div class="hero-input-group">
+          <input id="taskTitleInput" type="text" class="task-title-hero" required data-i18n-placeholder="ph_title" placeholder="Judul tugas" maxlength="140" />
+          <textarea id="taskNotesInput" rows="2" class="task-notes-subtle" data-i18n-placeholder="ph_notes" placeholder="Catatan (opsional)"></textarea>
         </div>
 
-        <label class="field">
-          <span data-i18n="label_title">Judul</span>
-          <input id="taskTitleInput" type="text" required data-i18n-placeholder="ph_title" placeholder="Judul tugas" maxlength="140" />
-        </label>
+        <div class="meta-bar-row">
+          <div class="field" id="taskListSelectField">
+            <span data-i18n="label_list">Masuk ke List</span>
+            <select id="taskListSelect"></select>
+          </div>
 
-        <label class="field">
-          <span data-i18n="label_notes">Catatan</span>
-          <textarea id="taskNotesInput" rows="2" data-i18n-placeholder="ph_notes" placeholder="Catatan (opsional)"></textarea>
-        </label>
+          <div class="field hidden" id="taskInlineNewListField">
+            <span data-i18n="new_list">List Baru</span>
+            <input id="taskInlineNewListInput" type="text" data-i18n-placeholder="ph_list_title" placeholder="Judul list (bebas)" maxlength="60" />
+          </div>
 
-        <div class="field-row">
-          <label class="field">
-            <span data-i18n="label_priority">Prioritas</span>
-            <select id="taskPriorityInput">
-              <option value="low">Low</option>
-              <option value="medium" selected>Medium</option>
-              <option value="high">High</option>
-            </select>
-          </label>
-
-          <label class="field">
-            <span data-i18n="label_reminder">Reminder</span>
-            <div class="reminder-input-row">
-              <input id="taskReminderEnabled" type="checkbox" />
-              <input id="taskReminderTime" type="time" disabled />
+          <div class="field">
+            <span data-i18n="label_schedule">Jadwal</span>
+            <div class="segmented" id="categorySegmented">
+              <button type="button" class="seg-btn active" data-cat="temporary" data-i18n="schedule_once">Sekali Jalan</button>
+              <button type="button" class="seg-btn" data-cat="fixed" data-i18n="schedule_repeat">Berulang</button>
             </div>
-          </label>
+          </div>
         </div>
 
         <div id="fixedFields" class="conditional-box hidden">
-          <label class="field">
+          <div class="field">
             <span data-i18n="label_schedule">Jadwal</span>
             <select id="taskRepeatRule">
               <option value="daily" data-i18n="repeat_opt_daily">Setiap Hari</option>
@@ -385,7 +366,7 @@
               <option value="weekends" data-i18n="repeat_opt_weekends">Sabtu – Minggu</option>
               <option value="custom" data-i18n="repeat_opt_custom">Pilih Hari</option>
             </select>
-          </label>
+          </div>
 
           <div id="customDaysWrap" class="days-picker hidden">
             <button type="button" class="day-chip" data-day="1">Sen</button>
@@ -399,10 +380,15 @@
         </div>
 
         <div id="temporaryFields" class="conditional-box">
-          <label class="field">
+          <div class="field">
             <span data-i18n="label_date">Tanggal</span>
-            <input id="taskScheduledDate" type="date" required />
-          </label>
+            <input id="taskScheduledDate" type="date" class="picker-input" required />
+          </div>
+          <div class="quick-pills-row" id="quickDatePills">
+            <button type="button" class="quick-pill" data-qdate="today" data-i18n="today">Hari Ini</button>
+            <button type="button" class="quick-pill" data-qdate="tomorrow" data-i18n="tomorrow">Besok</button>
+            <button type="button" class="quick-pill" data-qdate="next_week" data-i18n="next_week">Minggu Depan</button>
+          </div>
 
           <label id="perTaskLockRow" class="checkbox-row hidden">
             <input id="taskLockUntilDone" type="checkbox" checked />
@@ -411,6 +397,34 @@
 
           <div id="strictLockInfo" class="info-note" data-i18n="lock_note">
             Terkunci sampai dicentang selesai. Tetap bisa di-reschedule kapan saja.
+          </div>
+        </div>
+
+        <!-- Fixed Independent Reminder Card (no outer <label> trapping inputs!) -->
+        <div class="reminder-card">
+          <div class="reminder-card-head">
+            <div class="reminder-card-label">
+              <span>⏰</span>
+              <div>
+                <div class="rem-title" data-i18n="label_reminder">Reminder</div>
+                <div id="remHintText" class="rem-sub" data-i18n="reminder_off_hint">Aktifkan untuk set jam pengingat</div>
+              </div>
+            </div>
+            <label class="toggle-switch" aria-label="Reminder">
+              <input id="taskReminderEnabled" type="checkbox" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div id="reminderTimeBox" class="reminder-time-box hidden">
+            <input id="taskReminderTime" type="time" class="picker-input time-hero" />
+            <div class="quick-pills-row" id="quickTimePills">
+              <button type="button" class="quick-pill" data-qtime="07:00">07:00</button>
+              <button type="button" class="quick-pill" data-qtime="09:00">09:00</button>
+              <button type="button" class="quick-pill" data-qtime="13:00">13:00</button>
+              <button type="button" class="quick-pill" data-qtime="18:00">18:00</button>
+              <button type="button" class="quick-pill" data-qtime="21:00">21:00</button>
+            </div>
           </div>
         </div>
 
@@ -591,7 +605,7 @@
         <div class="settings-section">
           <h4 data-i18n="sec_update_backup">Update &amp; Backup</h4>
           <div class="update-check-row">
-            <span id="currentVersionInfo" class="stat-sub">v1.3.0</span>
+            <span id="currentVersionInfo" class="stat-sub">v1.3.1</span>
             <button id="btnCheckUpdateNow" type="button" class="btn btn-soft btn-sm" data-i18n="btn_check_update">Cek Update</button>
           </div>
           <div class="inline-actions">

@@ -213,7 +213,6 @@
     const card = document.createElement('div');
     card.className = 'task-card' + (isDone || isSkipped ? ' is-done' : '') + (isOverdue ? ' is-overdue' : '');
 
-    const prioChip = task.priority === 'high' ? '<span class="chip prio-high">' + I.t('priority_high') + '</span>' : '';
     const remChip = task.reminder_enabled && task.reminder_time ? '<span class="chip reminder">⏰ ' + escapeHtml(task.reminder_time) + '</span>' : '';
     const scheduleChip = isFixed
       ? '<span class="chip">↻ ' + escapeHtml(getRepeatLabel(task)) + '</span>'
@@ -234,7 +233,7 @@
       '<div class="task-body">' +
       '  <div class="task-title">' + escapeHtml(task.title) + '</div>' +
       (task.notes ? '<div class="task-notes">' + escapeHtml(task.notes) + '</div>' : '') +
-      '  <div class="task-meta">' + listBadge + scheduleChip + remChip + prioChip + statusChip + '</div>' +
+      '  <div class="task-meta">' + listBadge + scheduleChip + remChip + statusChip + '</div>' +
       '</div>' +
       '<div class="task-actions">' +
       (isFixed ? '<button type="button" class="task-act-btn btn-skip" title="' + I.t('btn_skip_today') + '">⏭</button>' : '') +
@@ -648,6 +647,33 @@
     });
   }
 
+  function syncReminderBox(enabled) {
+    const box = $('reminderTimeBox');
+    const hint = $('remHintText');
+    if (box) box.classList.toggle('hidden', !enabled);
+    if (hint) hint.classList.toggle('hidden', enabled);
+    syncQuickTimePills();
+  }
+
+  function syncQuickDatePills() {
+    const val = $('taskScheduledDate').value;
+    const today = S.toLocalDateStr(new Date());
+    const tomorrow = S.addDays(today, 1);
+    const nextWeek = S.addDays(today, 7);
+    document.querySelectorAll('#quickDatePills .quick-pill').forEach((btn) => {
+      const key = btn.getAttribute('data-qdate');
+      const target = key === 'today' ? today : key === 'tomorrow' ? tomorrow : nextWeek;
+      btn.classList.toggle('active', val === target);
+    });
+  }
+
+  function syncQuickTimePills() {
+    const val = $('taskReminderTime').value;
+    document.querySelectorAll('#quickTimePills .quick-pill').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-qtime') === val);
+    });
+  }
+
   function openTaskModal(defaultCategory, existingTask, preferredListId) {
     const store = S.loadStore();
     const isEdit = Boolean(existingTask);
@@ -655,7 +681,6 @@
     $('taskIdInput').value = isEdit ? existingTask.id : '';
     $('taskTitleInput').value = isEdit ? existingTask.title : '';
     $('taskNotesInput').value = isEdit ? existingTask.notes || '' : '';
-    $('taskPriorityInput').value = isEdit ? existingTask.priority || 'medium' : 'medium';
 
     const listSelect = $('taskListSelect');
     const selectField = $('taskListSelectField');
@@ -684,8 +709,8 @@
 
     const remOn = isEdit ? Boolean(existingTask.reminder_enabled) : false;
     $('taskReminderEnabled').checked = remOn;
-    $('taskReminderTime').disabled = !remOn;
     $('taskReminderTime').value = isEdit && existingTask.reminder_time ? existingTask.reminder_time : '09:00';
+    syncReminderBox(remOn);
 
     const cat = isEdit ? existingTask.category : (defaultCategory || 'temporary');
     setTaskModalCategory(cat);
@@ -697,13 +722,14 @@
     syncCustomDayChips();
 
     $('taskScheduledDate').value = isEdit && existingTask.scheduled_date ? existingTask.scheduled_date : selectedDate;
+    syncQuickDatePills();
     const lockMode = store.settings.temporary_lock_mode;
     $('perTaskLockRow').classList.toggle('hidden', lockMode !== 'per_task');
     $('strictLockInfo').classList.toggle('hidden', lockMode === 'unlocked');
     $('taskLockUntilDone').checked = isEdit ? Boolean(existingTask.lock_until_done) : true;
 
     openModal('taskModal');
-    setTimeout(() => (store.lists.length === 0 ? inlineInput : $('taskTitleInput')).focus(), 40);
+    setTimeout(() => $('taskTitleInput').focus(), 40);
   }
 
   function openSettingsModal() {
@@ -875,7 +901,36 @@
     document.querySelectorAll('#categorySegmented .seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => { if (!btn.disabled) setTaskModalCategory(btn.getAttribute('data-cat')); });
     });
-    $('taskReminderEnabled').addEventListener('change', (e) => { $('taskReminderTime').disabled = !e.target.checked; });
+    $('taskReminderEnabled').addEventListener('change', (e) => {
+      syncReminderBox(e.target.checked);
+    });
+    [$('taskReminderTime'), $('taskScheduledDate')].forEach((pickerEl) => {
+      if (!pickerEl) return;
+      pickerEl.addEventListener('click', () => {
+        if (typeof pickerEl.showPicker === 'function') {
+          try { pickerEl.showPicker(); } catch (err) {}
+        }
+      });
+    });
+    $('taskReminderTime').addEventListener('change', syncQuickTimePills);
+    $('taskScheduledDate').addEventListener('change', syncQuickDatePills);
+
+    document.querySelectorAll('#quickDatePills .quick-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const today = S.toLocalDateStr(new Date());
+        const key = btn.getAttribute('data-qdate');
+        $('taskScheduledDate').value = key === 'today' ? today : key === 'tomorrow' ? S.addDays(today, 1) : S.addDays(today, 7);
+        syncQuickDatePills();
+      });
+    });
+
+    document.querySelectorAll('#quickTimePills .quick-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        $('taskReminderTime').value = btn.getAttribute('data-qtime');
+        syncQuickTimePills();
+      });
+    });
+
     $('taskRepeatRule').addEventListener('change', (e) => { $('customDaysWrap').classList.toggle('hidden', e.target.value !== 'custom'); });
     document.querySelectorAll('#customDaysWrap .day-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
@@ -910,7 +965,7 @@
         category: category,
         title: $('taskTitleInput').value.trim(),
         notes: $('taskNotesInput').value.trim(),
-        priority: $('taskPriorityInput').value,
+        priority: 'medium',
         reminder_enabled: reminderOn,
         reminder_time: reminderOn ? $('taskReminderTime').value : null,
         repeat_rule: $('taskRepeatRule').value,
