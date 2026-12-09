@@ -1,8 +1,9 @@
 /**
- * Markly v1.2.0 UI Controller
- * - Desktop 2-pane sidebar & Mobile native bottom-nav
- * - Edit Profile (Name + Photo compressed JPEG synced across devices)
- * - Bilingual Indonesian ('id') & English ('en')
+ * Markly v1.3.0 UI Controller
+ * - User-created Custom Lists (free custom titles & colors)
+ * - Branded delete confirmation modal ("Apakah Anda yakin untuk menghapusnya?")
+ * - Desktop 2-pane sidebar & Mobile 3-tab native bottom-nav
+ * - Edit Profile + Bilingual ID/EN
  */
 (function (global) {
   'use strict';
@@ -15,9 +16,11 @@
 
   let selectedDate = S.toLocalDateStr(new Date());
   let editingCustomDays = [1, 2, 3, 4, 5];
-  let upcomingExpanded = false;
   let activeMobileTab = 'today';
-  let draftAvatarDataUrl = undefined; // undefined = unchanged, '' = removed, 'data:...' = updated
+  let activeMobileListFilter = 'all';
+  let editingListColor = 'emerald';
+  let draftAvatarDataUrl = undefined;
+  let pendingConfirmAction = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -65,6 +68,20 @@
   function closeModal(id) {
     const el = $(id);
     if (el) el.classList.add('hidden');
+  }
+
+  function showConfirmDialog(opts) {
+    $('confirmTitle').textContent = opts.title || I.t('confirm_delete_task_title');
+    $('confirmMessage').textContent = opts.message || I.t('confirm_delete_msg');
+    const badge = $('confirmItemBadge');
+    if (opts.itemText) {
+      badge.textContent = opts.itemText;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+    pendingConfirmAction = opts.onConfirm || null;
+    openModal('confirmModal');
   }
 
   function commitStoreAndRefresh(store, opts) {
@@ -153,14 +170,7 @@
 
     $('sidebarPercentText').textContent = summary.percent + '%';
     $('sidebarProgressFill').style.width = summary.percent + '%';
-    $('sidebarCountText').textContent = I.t('done_summary', {
-      done: summary.done,
-      total: summary.total,
-      fd: summary.fixedDone,
-      ft: summary.fixedTotal,
-      td: summary.tempDone,
-      tt: summary.tempTotal
-    });
+    $('sidebarCountText').textContent = I.t('done_summary', { done: summary.done, total: summary.total });
     $('sidebarStreakValue').textContent = I.t('streak_days', { count: streak });
     $('sidebarOverdueValue').textContent = String(overdue.length);
     $('sidebarWeeklyAvg').textContent = avg + '%';
@@ -176,12 +186,6 @@
     $('mobileRingFill').style.strokeDashoffset = String(offsetPx);
     $('mobileRingText').textContent = summary.percent + '%';
     $('mobileProgressCount').textContent = I.t('tasks_count', { done: summary.done, total: summary.total });
-    $('mobileProgressSplit').textContent = I.t('split_count', {
-      fd: summary.fixedDone,
-      ft: summary.fixedTotal,
-      td: summary.tempDone,
-      tt: summary.tempTotal
-    });
     $('mobileStreakValue').textContent = I.t('streak_days', { count: streak });
     $('mobileOverdueValue').textContent = I.t('overdue_tasks', { count: overdue.length });
     $('mobileWeeklyAvg').textContent = I.t('avg_pct', { pct: avg });
@@ -215,6 +219,10 @@
       ? '<span class="chip">↻ ' + escapeHtml(getRepeatLabel(task)) + '</span>'
       : '<span class="chip ' + (isOverdue ? 'overdue' : '') + '">' + (isOverdue ? I.t('overdue_label') + ' • ' : '') + escapeHtml(S.formatShortDate(task.scheduled_date)) + '</span>';
 
+    const listBadge = opts.showListBadge
+      ? '<span class="chip">' + escapeHtml(S.getListTitle(store, task.list_id)) + '</span>'
+      : '';
+
     const statusChip = isDone
       ? '<span class="chip done-tag">' + I.t('status_done') + '</span>'
       : isSkipped
@@ -226,7 +234,7 @@
       '<div class="task-body">' +
       '  <div class="task-title">' + escapeHtml(task.title) + '</div>' +
       (task.notes ? '<div class="task-notes">' + escapeHtml(task.notes) + '</div>' : '') +
-      '  <div class="task-meta">' + scheduleChip + remChip + prioChip + statusChip + '</div>' +
+      '  <div class="task-meta">' + listBadge + scheduleChip + remChip + prioChip + statusChip + '</div>' +
       '</div>' +
       '<div class="task-actions">' +
       (isFixed ? '<button type="button" class="task-act-btn btn-skip" title="' + I.t('btn_skip_today') + '">⏭</button>' : '') +
@@ -255,88 +263,213 @@
       });
     }
 
-    card.querySelector('.btn-edit').addEventListener('click', () => openTaskModal(task.category, task));
+    card.querySelector('.btn-edit').addEventListener('click', () => openTaskModal(task.category, task, task.list_id));
 
     card.querySelector('.delete-unlocked, .delete-locked').addEventListener('click', () => {
       const freshStore = S.loadStore();
-      const res = S.deleteTask(freshStore, task.id, Sync.isCloudSignedIn());
-      if (!res.ok && res.reason === 'locked_until_done') {
+      if (task.category === 'temporary' && !S.canDeleteTemporaryTask(task, freshStore.settings)) {
         showToast(I.t('toast_locked_delete'), 'warn');
         return;
       }
-      if (res.ok) {
-        Reminders.cancelTaskSnooze(task.id);
-        commitStoreAndRefresh(freshStore);
-        showToast(I.t('toast_deleted'), 'success');
-      }
+      showConfirmDialog({
+        title: I.t('confirm_delete_task_title'),
+        message: I.t('confirm_delete_msg'),
+        itemText: task.title,
+        onConfirm: () => {
+          const latestStore = S.loadStore();
+          const res = S.deleteTask(latestStore, task.id, Sync.isCloudSignedIn());
+          if (res.ok) {
+            Reminders.cancelTaskSnooze(task.id);
+            commitStoreAndRefresh(latestStore);
+            showToast(I.t('toast_deleted'), 'success');
+          }
+        }
+      });
     });
 
     return card;
   }
 
+  function renderMobileFilterStrip(store) {
+    const strip = $('mobileListFilter');
+    if (!strip) return;
+    strip.innerHTML = '';
+
+    if (activeMobileListFilter !== 'all' && !store.lists.some((l) => l.id === activeMobileListFilter)) {
+      activeMobileListFilter = 'all';
+    }
+
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = 'filter-chip' + (activeMobileListFilter === 'all' ? ' active' : '');
+    allBtn.textContent = I.t('all_lists');
+    allBtn.addEventListener('click', () => {
+      activeMobileListFilter = 'all';
+      renderLists(S.loadStore());
+    });
+    strip.appendChild(allBtn);
+
+    store.lists.forEach((list) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'filter-chip' + (activeMobileListFilter === list.id ? ' active' : '');
+      btn.innerHTML = '<span class="list-dot ' + escapeHtml(list.color || 'emerald') + '"></span><span>' + escapeHtml(list.title) + '</span>';
+      btn.addEventListener('click', () => {
+        activeMobileListFilter = list.id;
+        renderLists(S.loadStore());
+      });
+      strip.appendChild(btn);
+    });
+
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'filter-chip';
+    addBtn.textContent = '+ ' + I.t('new_list');
+    addBtn.addEventListener('click', () => openListModal(null));
+    strip.appendChild(addBtn);
+  }
+
   function renderLists(store) {
+    if (S.ensureListsForExistingTasks(store)) {
+      S.saveStore(store);
+    }
+    renderMobileFilterStrip(store);
+
+    const grid = $('customListsGrid');
+    grid.innerHTML = '';
+
+    if (store.lists.length === 0) {
+      const emptyBox = document.createElement('div');
+      emptyBox.className = 'empty-lists-hero';
+      emptyBox.innerHTML =
+        '<p>' + I.t('empty_no_lists') + '</p>' +
+        '<button type="button" class="btn btn-primary btn-sm" id="btnEmptyCreateList">+ ' + I.t('new_list') + '</button>';
+      emptyBox.querySelector('#btnEmptyCreateList').addEventListener('click', () => openListModal(null));
+      grid.appendChild(emptyBox);
+    } else {
+      const isNarrow = global.innerWidth <= 860;
+      const visibleLists = isNarrow && activeMobileListFilter !== 'all'
+        ? store.lists.filter((l) => l.id === activeMobileListFilter)
+        : store.lists;
+
+      visibleLists.forEach((list) => {
+        const items = S.getTasksForListOnDate(store, list.id, selectedDate);
+        const col = document.createElement('div');
+        col.className = 'list-column';
+
+        col.innerHTML =
+          '<div class="col-header">' +
+          '  <div class="col-title-row">' +
+          '    <span class="list-dot ' + escapeHtml(list.color || 'emerald') + '"></span>' +
+          '    <h2>' + escapeHtml(list.title) + '</h2>' +
+          '    <span class="count-pill">' + items.length + '</span>' +
+          '  </div>' +
+          '  <div class="col-actions">' +
+          '    <button type="button" class="col-icon-btn btn-list-add" title="' + I.t('new_task') + '">+</button>' +
+          '    <button type="button" class="col-icon-btn btn-list-clear" title="' + I.t('clear') + '">✓</button>' +
+          '    <button type="button" class="col-icon-btn btn-list-edit" title="' + I.t('edit_list') + '">✎</button>' +
+          '    <button type="button" class="col-icon-btn danger btn-list-del" title="' + I.t('btn_delete') + '">🗑</button>' +
+          '  </div>' +
+          '</div>' +
+          '<div class="task-list"></div>';
+
+        const taskContainer = col.querySelector('.task-list');
+        if (items.length === 0) {
+          taskContainer.innerHTML = '<div class="empty-state">' + I.t('empty_list_tasks') + '</div>';
+        } else {
+          items.forEach((entry) => {
+            taskContainer.appendChild(buildTaskCard(entry.task, {
+              store: store,
+              isDone: entry.isDone,
+              isSkipped: entry.isSkipped,
+              isOverdue: entry.isOverdue
+            }));
+          });
+        }
+
+        col.querySelector('.btn-list-add').addEventListener('click', () => openTaskModal('temporary', null, list.id));
+        col.querySelector('.btn-list-edit').addEventListener('click', () => openListModal(list));
+
+        col.querySelector('.btn-list-clear').addEventListener('click', () => {
+          const fresh = S.loadStore();
+          const doneCount = S.getActiveTasks(fresh).filter((t) => t.list_id === list.id && t.category === 'temporary' && t.is_done).length;
+          if (doneCount === 0) {
+            showToast(I.t('toast_nothing_to_clear'), 'warn');
+            return;
+          }
+          showConfirmDialog({
+            title: I.t('confirm_clear_title'),
+            message: I.t('confirm_delete_msg'),
+            itemText: list.title + ' (' + doneCount + ')',
+            onConfirm: () => {
+              const latest = S.loadStore();
+              const removed = S.clearDoneTemporaryTasks(latest, list.id, Sync.isCloudSignedIn());
+              commitStoreAndRefresh(latest);
+              showToast(I.t('toast_cleared', { count: removed }), 'success');
+            }
+          });
+        });
+
+        col.querySelector('.btn-list-del').addEventListener('click', () => {
+          const fresh = S.loadStore();
+          const hasLocked = S.getActiveTasks(fresh).some(
+            (t) => t.list_id === list.id && t.category === 'temporary' && !S.canDeleteTemporaryTask(t, fresh.settings)
+          );
+          if (hasLocked) {
+            showToast(I.t('toast_list_has_locked'), 'warn');
+            return;
+          }
+          showConfirmDialog({
+            title: I.t('confirm_delete_list_title'),
+            message: I.t('confirm_delete_msg'),
+            itemText: list.title,
+            onConfirm: () => {
+              const latest = S.loadStore();
+              const res = S.deleteList(latest, list.id, Sync.isCloudSignedIn());
+              if (!res.ok) {
+                showToast(I.t('toast_list_has_locked'), 'warn');
+                return;
+              }
+              if (Sync.isCloudSignedIn()) Sync.syncCustomLists(latest.lists);
+              commitStoreAndRefresh(latest);
+              showToast(I.t('toast_list_deleted'), 'success');
+            }
+          });
+        });
+
+        grid.appendChild(col);
+      });
+    }
+
+    renderMobileUpcoming(store);
+  }
+
+  function renderMobileUpcoming(store) {
     const today = S.toLocalDateStr(new Date());
-
-    const fixedTasks = S.getFixedTasksForDate(store, selectedDate, selectedDate >= today);
-    $('fixedCountPill').textContent = String(fixedTasks.length);
-    const fixedList = $('fixedList');
-    fixedList.innerHTML = '';
-
-    if (fixedTasks.length === 0) {
-      fixedList.innerHTML = '<div class="empty-state">' + I.t('empty_fixed') + '</div>';
-    } else {
-      fixedTasks.forEach((task) => {
-        const log = S.getFixedLog(store, task.id, selectedDate);
-        fixedList.appendChild(
-          buildTaskCard(task, {
-            store: store,
-            isDone: Boolean(log && log.status === 'done'),
-            isSkipped: Boolean(log && log.status === 'skipped')
-          })
-        );
-      });
-    }
-
     const overdue = S.getOverdueTemporaryTasks(store, today);
-    const overdueSec = $('overdueSection');
-    const overdueList = $('overdueList');
-    overdueList.innerHTML = '';
-    if (selectedDate === today && overdue.length > 0) {
-      overdueSec.classList.remove('hidden');
-      $('overduePill').textContent = String(overdue.length);
-      overdue.forEach((t) => overdueList.appendChild(buildTaskCard(t, { store: store, isDone: false, isOverdue: true })));
-    } else {
-      overdueSec.classList.add('hidden');
-    }
-
-    const tempTasks = S.getTemporaryTasksForDate(store, selectedDate);
-    $('tempCountPill').textContent = String(tempTasks.length);
-    const tempList = $('tempList');
-    tempList.innerHTML = '';
-
-    if (tempTasks.length === 0) {
-      tempList.innerHTML = '<div class="empty-state">' + I.t('empty_temp') + '</div>';
-    } else {
-      tempTasks.forEach((t) => {
-        tempList.appendChild(
-          buildTaskCard(t, {
-            store: store,
-            isDone: Boolean(t.is_done),
-            isOverdue: !t.is_done && t.scheduled_date < today
-          })
-        );
-      });
-    }
-
     const upcoming = S.getUpcomingTemporaryTasks(store, selectedDate, 7);
-    $('upcomingCountPill').textContent = String(upcoming.length);
-    const upcomingList = $('upcomingList');
-    upcomingList.innerHTML = '';
-    upcomingList.classList.toggle('hidden', !upcomingExpanded);
-    if (upcoming.length === 0) {
-      upcomingList.innerHTML = '<div class="empty-state">' + I.t('empty_upcoming') + '</div>';
-    } else {
-      upcoming.forEach((t) => upcomingList.appendChild(buildTaskCard(t, { store: store, isDone: Boolean(t.is_done) })));
+
+    if ($('mUpcomingOverduePill')) $('mUpcomingOverduePill').textContent = String(overdue.length);
+    if ($('mUpcomingCountPill')) $('mUpcomingCountPill').textContent = String(upcoming.length);
+
+    const mOverdueList = $('mOverdueList');
+    if (mOverdueList) {
+      mOverdueList.innerHTML = '';
+      if (overdue.length === 0) {
+        mOverdueList.innerHTML = '<div class="empty-state">' + I.t('empty_overdue') + '</div>';
+      } else {
+        overdue.forEach((t) => mOverdueList.appendChild(buildTaskCard(t, { store: store, isDone: false, isOverdue: true, showListBadge: true })));
+      }
+    }
+
+    const mUpcomingList = $('mUpcomingList');
+    if (mUpcomingList) {
+      mUpcomingList.innerHTML = '';
+      if (upcoming.length === 0) {
+        mUpcomingList.innerHTML = '<div class="empty-state">' + I.t('empty_upcoming') + '</div>';
+      } else {
+        upcoming.forEach((t) => mUpcomingList.appendChild(buildTaskCard(t, { store: store, isDone: Boolean(t.is_done), showListBadge: true })));
+      }
     }
   }
 
@@ -348,9 +481,7 @@
       const img = document.createElement('img');
       img.src = info.avatarUrl;
       img.alt = letter;
-      img.onerror = function () {
-        el.textContent = letter;
-      };
+      img.onerror = function () { el.textContent = letter; };
       el.appendChild(img);
     } else {
       el.textContent = letter;
@@ -399,12 +530,10 @@
     renderAvatar($('accModalAvatar'), id, id.name);
     $('btnForceSync').classList.toggle('hidden', !isCloud);
 
-    // Edit Profile fields
     $('inputProfileName').value = id.name;
     const previewAvatar = draftAvatarDataUrl !== undefined ? { avatarUrl: draftAvatarDataUrl } : id;
     renderAvatar($('editProfileAvatarPreview'), previewAvatar, id.name);
-    const hasPhoto = Boolean(previewAvatar.avatarUrl);
-    $('btnRemoveAvatar').classList.toggle('hidden', !hasPhoto);
+    $('btnRemoveAvatar').classList.toggle('hidden', !previewAvatar.avatarUrl);
 
     const configured = Sync.isConfigured();
     $('cloudNotConfiguredBox').classList.toggle('hidden', configured);
@@ -444,7 +573,7 @@
       card.innerHTML =
         '<div class="task-body">' +
         '  <div class="task-title">' + escapeHtml(task.title) + (task.is_paused ? ' <span class="chip">' + I.t('status_paused') + '</span>' : '') + '</div>' +
-        '  <div class="task-meta"><span class="chip">↻ ' + escapeHtml(getRepeatLabel(task)) + '</span>' +
+        '  <div class="task-meta"><span class="chip">' + escapeHtml(S.getListTitle(store, task.list_id)) + '</span><span class="chip">↻ ' + escapeHtml(getRepeatLabel(task)) + '</span>' +
         (task.reminder_enabled && task.reminder_time ? '<span class="chip reminder">⏰ ' + escapeHtml(task.reminder_time) + '</span>' : '') +
         '  </div>' +
         '</div>' +
@@ -462,16 +591,41 @@
       });
       card.querySelector('.btn-edit-f').addEventListener('click', () => {
         closeModal('manageFixedModal');
-        openTaskModal('fixed', task);
+        openTaskModal('fixed', task, task.list_id);
       });
       card.querySelector('.btn-del-f').addEventListener('click', () => {
-        const fresh = S.loadStore();
-        S.deleteTask(fresh, task.id, Sync.isCloudSignedIn());
-        commitStoreAndRefresh(fresh);
-        renderAllFixedManageModal();
+        showConfirmDialog({
+          title: I.t('confirm_delete_task_title'),
+          message: I.t('confirm_delete_msg'),
+          itemText: task.title,
+          onConfirm: () => {
+            const fresh = S.loadStore();
+            S.deleteTask(fresh, task.id, Sync.isCloudSignedIn());
+            commitStoreAndRefresh(fresh);
+            renderAllFixedManageModal();
+            showToast(I.t('toast_deleted'), 'success');
+          }
+        });
       });
       listEl.appendChild(card);
     });
+  }
+
+  function syncListColorSwatches() {
+    document.querySelectorAll('#listColorPicker .color-swatch').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-color') === editingListColor);
+    });
+  }
+
+  function openListModal(existingList) {
+    const isEdit = Boolean(existingList);
+    $('listModalTitle').textContent = isEdit ? I.t('edit_list') : I.t('new_list');
+    $('listIdInput').value = isEdit ? existingList.id : '';
+    $('listTitleInput').value = isEdit ? existingList.title : '';
+    editingListColor = isEdit && existingList.color ? existingList.color : 'emerald';
+    syncListColorSwatches();
+    openModal('listModal');
+    setTimeout(() => $('listTitleInput').focus(), 40);
   }
 
   function setTaskModalCategory(cat) {
@@ -494,7 +648,7 @@
     });
   }
 
-  function openTaskModal(defaultCategory, existingTask) {
+  function openTaskModal(defaultCategory, existingTask, preferredListId) {
     const store = S.loadStore();
     const isEdit = Boolean(existingTask);
     $('taskModalTitle').textContent = isEdit ? I.t('modal_task_edit') : I.t('modal_task_new');
@@ -502,6 +656,31 @@
     $('taskTitleInput').value = isEdit ? existingTask.title : '';
     $('taskNotesInput').value = isEdit ? existingTask.notes || '' : '';
     $('taskPriorityInput').value = isEdit ? existingTask.priority || 'medium' : 'medium';
+
+    const listSelect = $('taskListSelect');
+    const selectField = $('taskListSelectField');
+    const inlineField = $('taskInlineNewListField');
+    const inlineInput = $('taskInlineNewListInput');
+
+    if (store.lists.length === 0) {
+      selectField.classList.add('hidden');
+      inlineField.classList.remove('hidden');
+      inlineInput.value = '';
+      inlineInput.required = true;
+    } else {
+      selectField.classList.remove('hidden');
+      inlineField.classList.add('hidden');
+      inlineInput.required = false;
+      listSelect.innerHTML = '';
+      store.lists.forEach((l) => {
+        const opt = document.createElement('option');
+        opt.value = l.id;
+        opt.textContent = l.title;
+        listSelect.appendChild(opt);
+      });
+      const targetList = (isEdit && existingTask.list_id) || preferredListId || store.lists[0].id;
+      listSelect.value = store.lists.some((l) => l.id === targetList) ? targetList : store.lists[0].id;
+    }
 
     const remOn = isEdit ? Boolean(existingTask.reminder_enabled) : false;
     $('taskReminderEnabled').checked = remOn;
@@ -524,7 +703,7 @@
     $('taskLockUntilDone').checked = isEdit ? Boolean(existingTask.lock_until_done) : true;
 
     openModal('taskModal');
-    setTimeout(() => $('taskTitleInput').focus(), 40);
+    setTimeout(() => (store.lists.length === 0 ? inlineInput : $('taskTitleInput')).focus(), 40);
   }
 
   function openSettingsModal() {
@@ -549,8 +728,7 @@
     });
     const titles = {
       today: 'Markly',
-      fixed: I.t('fixed_schedule'),
-      temporary: I.t('temporary'),
+      upcoming: I.t('upcoming_tab'),
       stats: I.t('stats')
     };
     if ($('mobileHeaderTitle')) $('mobileHeaderTitle').textContent = titles[tab] || 'Markly';
@@ -630,6 +808,13 @@
       backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.classList.add('hidden'); });
     });
 
+    $('btnConfirmOk').addEventListener('click', () => {
+      const fn = pendingConfirmAction;
+      pendingConfirmAction = null;
+      closeModal('confirmModal');
+      if (typeof fn === 'function') fn();
+    });
+
     $('btnThemeToggle').addEventListener('click', toggleTheme);
     $('btnThemeToggleMobile').addEventListener('click', toggleTheme);
 
@@ -643,38 +828,48 @@
     });
 
     $('btnMobileFab').addEventListener('click', () => {
-      openTaskModal(activeMobileTab === 'fixed' ? 'fixed' : 'temporary');
+      const preferred = activeMobileListFilter !== 'all' ? activeMobileListFilter : null;
+      openTaskModal('temporary', null, preferred);
     });
 
     $('sidebarOverdueRow').addEventListener('click', () => {
       selectedDate = S.toLocalDateStr(new Date());
       renderAll();
-      const sec = $('overdueSection');
-      if (sec && !sec.classList.contains('hidden')) sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const firstOverdue = document.querySelector('.task-card.is-overdue');
+      if (firstOverdue) firstOverdue.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
 
-    $('btnAddFixed').addEventListener('click', () => openTaskModal('fixed'));
-    $('btnAddTemp').addEventListener('click', () => openTaskModal('temporary'));
+    $('btnAddList').addEventListener('click', () => openListModal(null));
+    $('btnAddTask').addEventListener('click', () => openTaskModal('temporary', null, null));
 
     $('btnManageFixed').addEventListener('click', () => {
       renderAllFixedManageModal();
       openModal('manageFixedModal');
     });
 
-    $('btnClearDoneTemp').addEventListener('click', () => {
-      const store = S.loadStore();
-      const removed = S.clearDoneTemporaryTasks(store, null, Sync.isCloudSignedIn());
-      if (removed === 0) {
-        showToast(I.t('toast_nothing_to_clear'), 'warn');
-        return;
-      }
-      commitStoreAndRefresh(store);
-      showToast(I.t('toast_cleared', { count: removed }), 'success');
+    document.querySelectorAll('#listColorPicker .color-swatch').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        editingListColor = btn.getAttribute('data-color');
+        syncListColorSwatches();
+      });
     });
 
-    $('btnToggleUpcoming').addEventListener('click', () => {
-      upcomingExpanded = !upcomingExpanded;
-      $('upcomingList').classList.toggle('hidden', !upcomingExpanded);
+    $('listForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const store = S.loadStore();
+      const id = $('listIdInput').value;
+      const title = $('listTitleInput').value.trim();
+      if (!title) return;
+      if (id) {
+        S.updateList(store, id, { title: title, color: editingListColor });
+      } else {
+        S.createList(store, { title: title, color: editingListColor });
+      }
+      S.saveStore(store);
+      if (Sync.isCloudSignedIn()) Sync.syncCustomLists(store.lists);
+      renderAll();
+      closeModal('listModal');
+      showToast(I.t('toast_list_saved'), 'success');
     });
 
     document.querySelectorAll('#categorySegmented .seg-btn').forEach((btn) => {
@@ -697,11 +892,21 @@
     $('taskForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const store = S.loadStore();
+      let listId = $('taskListSelect').value;
+      let listsUpdated = false;
+      if (store.lists.length === 0) {
+        const inlineTitle = $('taskInlineNewListInput').value.trim() || I.t('default_list_title');
+        const created = S.createList(store, { title: inlineTitle, color: 'emerald' });
+        listId = created ? created.id : null;
+        listsUpdated = true;
+      }
+
       const id = $('taskIdInput').value || undefined;
       const category = $('taskCategoryInput').value;
       const reminderOn = $('taskReminderEnabled').checked;
       const payload = {
         id: id,
+        list_id: listId,
         category: category,
         title: $('taskTitleInput').value.trim(),
         notes: $('taskNotesInput').value.trim(),
@@ -715,6 +920,7 @@
       };
       if (!payload.title) return;
       S.upsertTask(store, payload, Sync.isCloudSignedIn());
+      if (listsUpdated && Sync.isCloudSignedIn()) Sync.syncCustomLists(store.lists);
       commitStoreAndRefresh(store);
       closeModal('taskModal');
       showToast(id ? I.t('toast_updated') : I.t('toast_added'), 'success');
@@ -878,9 +1084,11 @@
           const parsed = JSON.parse(String(reader.result || '{}'));
           if (!Array.isArray(parsed.tasks)) throw new Error('Invalid file');
           const store = S.loadStore();
+          store.lists = Array.isArray(parsed.lists) ? parsed.lists : [];
           store.tasks = parsed.tasks;
           store.taskLogs = parsed.taskLogs || {};
           if (parsed.settings) store.settings = Object.assign({}, store.settings, parsed.settings);
+          S.ensureListsForExistingTasks(store);
           commitStoreAndRefresh(store);
           closeModal('settingsModal');
           showToast(I.t('toast_import_ok'), 'success');
@@ -891,11 +1099,14 @@
       reader.readAsText(file);
       e.target.value = '';
     });
+
+    global.addEventListener('resize', () => renderLists(S.loadStore()));
   }
 
   async function bootstrap() {
     const store = S.loadStore();
     S.runAutoCleanDoneTemporary(store, false);
+    S.ensureListsForExistingTasks(store);
     S.saveStore(store);
 
     bindEvents();
@@ -924,6 +1135,7 @@
       onDataUpdated: () => {
         const latest = S.loadStore();
         S.runAutoCleanDoneTemporary(latest, Sync.isCloudSignedIn());
+        S.ensureListsForExistingTasks(latest);
         S.saveStore(latest);
         Reminders.syncNativeAlarms(latest);
         renderAll();

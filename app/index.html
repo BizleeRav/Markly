@@ -13,7 +13,7 @@
     <div class="titlebar-drag">
       <img src="icons/icon.png" alt="Markly" class="titlebar-logo" />
       <span class="titlebar-title">Markly</span>
-      <span id="titlebarVersion" class="titlebar-ver">v1.2.1</span>
+      <span id="titlebarVersion" class="titlebar-ver">v1.3.0</span>
     </div>
     <div class="titlebar-controls">
       <button id="btnWinMin" class="win-btn" title="Minimize">
@@ -72,7 +72,7 @@
     </div>
   </header>
 
-  <!-- App Shell: Desktop 2-Pane / Mobile Single-Column Native -->
+  <!-- App Shell -->
   <div class="app-shell">
     <!-- DESKTOP LEFT SIDEBAR -->
     <aside class="desktop-sidebar">
@@ -85,7 +85,6 @@
           </div>
         </div>
 
-        <!-- Date Navigation -->
         <div class="sidebar-date-card">
           <div class="date-nav-row">
             <button id="btnPrevDay" class="btn btn-ghost btn-xs" data-i18n-title="yesterday" title="Kemarin">&lsaquo;</button>
@@ -95,7 +94,6 @@
           <input id="datePicker" type="date" class="date-input full-width" aria-label="Date" />
         </div>
 
-        <!-- Unified Overview Card -->
         <div class="overview-card">
           <div class="overview-head">
             <span class="overview-label" data-i18n="progress">Progress</span>
@@ -132,7 +130,6 @@
         </div>
       </div>
 
-      <!-- Sidebar Footer: Account + Theme + Settings -->
       <div class="sidebar-footer">
         <button id="btnAccountPill" class="account-card-btn" data-i18n-title="modal_account_title" title="Profil &amp; Akun">
           <span id="accountAvatar" class="avatar-circle">P</span>
@@ -173,8 +170,9 @@
           <div id="weekStrip" class="week-strip-inline"></div>
         </div>
         <div class="canvas-actions">
-          <button id="btnAddFixed" class="btn btn-soft btn-sm">+ Fixed</button>
-          <button id="btnAddTemp" class="btn btn-primary btn-sm">+ Temporary</button>
+          <button id="btnManageFixed" class="btn btn-ghost btn-sm" data-i18n="manage_repeating">Kelola Rutin</button>
+          <button id="btnAddList" class="btn btn-soft btn-sm">+ <span data-i18n="new_list">List Baru</span></button>
+          <button id="btnAddTask" class="btn btn-primary btn-sm">+ <span data-i18n="new_task">Tugas Baru</span></button>
         </div>
       </div>
 
@@ -186,55 +184,36 @@
           <span id="mobileOverduePill" class="m-sum-pill warn hidden">0</span>
           <span id="mobileRemPill" class="m-sum-pill sky">--:--</span>
         </div>
+        <div id="mobileListFilter" class="mobile-filter-strip"></div>
       </div>
 
-      <!-- Task Columns -->
-      <section class="lists-grid">
-        <div class="list-column" data-col="fixed">
+      <!-- Dynamic User-Created Custom Lists -->
+      <section id="customListsGrid" class="lists-grid"></section>
+
+      <!-- Mobile Dedicated Upcoming View (Tab 2) -->
+      <section class="mobile-upcoming-view">
+        <div class="list-column">
           <div class="col-header">
             <div class="col-title-row">
-              <h2 data-i18n="fixed">Fixed</h2>
-              <span id="fixedCountPill" class="count-pill">0</span>
-            </div>
-            <div class="col-actions">
-              <button id="btnManageFixed" class="btn btn-ghost btn-xs" data-i18n="manage">Kelola</button>
+              <h2 data-i18n="overdue_label">Tertunda</h2>
+              <span id="mUpcomingOverduePill" class="count-pill">0</span>
             </div>
           </div>
-          <div id="fixedList" class="task-list"></div>
+          <div id="mOverdueList" class="task-list"></div>
         </div>
 
-        <div class="list-column" data-col="temporary">
+        <div class="list-column">
           <div class="col-header">
             <div class="col-title-row">
-              <h2 data-i18n="temporary">Temporary</h2>
-              <span id="tempCountPill" class="count-pill">0</span>
-            </div>
-            <div class="col-actions">
-              <button id="btnClearDoneTemp" class="btn btn-ghost btn-xs" data-i18n="clear">Bersihkan</button>
+              <h2 data-i18n="upcoming_7d">Mendatang (7 Hari)</h2>
+              <span id="mUpcomingCountPill" class="count-pill">0</span>
             </div>
           </div>
-
-          <div id="overdueSection" class="sub-section hidden">
-            <div class="sub-section-title overdue">
-              <span data-i18n="overdue_label">Tertunda</span>
-              <span id="overduePill" class="mini-pill">0</span>
-            </div>
-            <div id="overdueList" class="task-list"></div>
-          </div>
-
-          <div id="tempList" class="task-list"></div>
-
-          <div id="upcomingSection" class="sub-section upcoming-box">
-            <button id="btnToggleUpcoming" class="upcoming-toggle">
-              <span data-i18n="upcoming_7d">Mendatang (7 hari)</span>
-              <span id="upcomingCountPill" class="mini-pill">0</span>
-            </button>
-            <div id="upcomingList" class="task-list upcoming-list hidden"></div>
-          </div>
+          <div id="mUpcomingList" class="task-list"></div>
         </div>
       </section>
 
-      <!-- Mobile Dedicated Stats View -->
+      <!-- Mobile Dedicated Stats View (Tab 3) -->
       <section class="mobile-stats-view">
         <div class="m-stat-hero">
           <div class="progress-ring-wrap">
@@ -247,7 +226,6 @@
           <div>
             <div class="stat-label" data-i18n="progress_date">Progress Tanggal Ini</div>
             <div id="mobileProgressCount" class="stat-value">0 / 0</div>
-            <div id="mobileProgressSplit" class="stat-sub">Fixed 0/0 &bull; Temp 0/0</div>
           </div>
         </div>
 
@@ -277,7 +255,7 @@
     </main>
   </div>
 
-  <!-- Mobile FAB & Bottom Navigation -->
+  <!-- Mobile FAB & 3-Tab Bottom Navigation -->
   <button id="btnMobileFab" class="mobile-fab" aria-label="Add">+</button>
 
   <nav class="mobile-bottom-nav">
@@ -285,13 +263,9 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
       <span data-i18n="today">Hari Ini</span>
     </button>
-    <button class="bottom-nav-btn" data-mtab="fixed">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
-      <span data-i18n="fixed">Fixed</span>
-    </button>
-    <button class="bottom-nav-btn" data-mtab="temporary">
+    <button class="bottom-nav-btn" data-mtab="upcoming">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-      <span data-i18n="temporary">Temporary</span>
+      <span data-i18n="upcoming_tab">Mendatang</span>
     </button>
     <button class="bottom-nav-btn" data-mtab="stats">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
@@ -316,6 +290,37 @@
 
   <div id="toastContainer" class="toast-container"></div>
 
+  <!-- MODAL: Create / Edit Custom List -->
+  <div id="listModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="listModalTitle" data-i18n="new_list">List Baru</h3>
+        <button class="icon-btn modal-close" data-close="listModal">&times;</button>
+      </div>
+      <form id="listForm" class="modal-body">
+        <input type="hidden" id="listIdInput" />
+        <label class="field">
+          <span data-i18n="label_title">Judul</span>
+          <input id="listTitleInput" type="text" required data-i18n-placeholder="ph_list_title" placeholder="Judul list (bebas)" maxlength="60" />
+        </label>
+        <div class="field">
+          <span data-i18n="label_list_color">Warna</span>
+          <div id="listColorPicker" class="color-picker-row">
+            <button type="button" class="color-swatch active" data-color="emerald"></button>
+            <button type="button" class="color-swatch" data-color="sky"></button>
+            <button type="button" class="color-swatch" data-color="amber"></button>
+            <button type="button" class="color-swatch" data-color="violet"></button>
+            <button type="button" class="color-swatch" data-color="rose"></button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="listModal" data-i18n="btn_cancel">Batal</button>
+          <button type="submit" class="btn btn-primary" data-i18n="btn_save">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: Add / Edit Task -->
   <div id="taskModal" class="modal-backdrop hidden">
     <div class="modal-card">
@@ -327,9 +332,19 @@
         <input type="hidden" id="taskIdInput" />
         <input type="hidden" id="taskCategoryInput" value="temporary" />
 
+        <label class="field" id="taskListSelectField">
+          <span data-i18n="label_list">Masuk ke List</span>
+          <select id="taskListSelect"></select>
+        </label>
+
+        <label class="field hidden" id="taskInlineNewListField">
+          <span data-i18n="new_list">List Baru</span>
+          <input id="taskInlineNewListInput" type="text" data-i18n-placeholder="ph_list_title" placeholder="Judul list (bebas)" maxlength="60" />
+        </label>
+
         <div class="segmented" id="categorySegmented">
-          <button type="button" class="seg-btn" data-cat="fixed" data-i18n="fixed">Fixed</button>
-          <button type="button" class="seg-btn active" data-cat="temporary" data-i18n="temporary">Temporary</button>
+          <button type="button" class="seg-btn active" data-cat="temporary" data-i18n="schedule_once">Sekali Jalan</button>
+          <button type="button" class="seg-btn" data-cat="fixed" data-i18n="schedule_repeat">Berulang</button>
         </div>
 
         <label class="field">
@@ -407,11 +422,11 @@
     </div>
   </div>
 
-  <!-- MODAL: Manage All Fixed Routines -->
+  <!-- MODAL: Manage All Repeating Tasks -->
   <div id="manageFixedModal" class="modal-backdrop hidden">
     <div class="modal-card modal-lg">
       <div class="modal-header">
-        <h3 data-i18n="modal_manage_fixed">Kelola Fixed Schedule</h3>
+        <h3 data-i18n="modal_manage_fixed">Kelola Tugas Berulang</h3>
         <button class="icon-btn modal-close" data-close="manageFixedModal">&times;</button>
       </div>
       <div class="modal-body">
@@ -420,7 +435,25 @@
     </div>
   </div>
 
-  <!-- MODAL: Profile & Cloud Sync (Clean, No Local Profiles Clutter) -->
+  <!-- MODAL: Branded Delete Confirmation -->
+  <div id="confirmModal" class="modal-backdrop hidden">
+    <div class="modal-card confirm-card">
+      <div class="modal-header">
+        <h3 id="confirmTitle">Hapus Tugas?</h3>
+        <button class="icon-btn modal-close" data-close="confirmModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" class="confirm-msg">Apakah Anda yakin untuk menghapusnya?</p>
+        <div id="confirmItemBadge" class="confirm-item-badge hidden"></div>
+        <div class="modal-footer">
+          <button id="btnConfirmCancel" type="button" class="btn btn-ghost" data-close="confirmModal" data-i18n="btn_cancel">Batal</button>
+          <button id="btnConfirmOk" type="button" class="btn btn-danger" data-i18n="btn_confirm_delete">Ya, Hapus</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Profile & Cloud Sync -->
   <div id="accountModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
@@ -441,7 +474,6 @@
           </div>
         </div>
 
-        <!-- Edit Profile (Photo + Display Name) -->
         <div class="sub-panel">
           <div class="sub-panel-title" data-i18n="edit_profile_title">Edit Profil</div>
           <div class="profile-edit-row">
@@ -463,7 +495,6 @@
           </div>
         </div>
 
-        <!-- Cloud Sync -->
         <div class="sub-panel">
           <div class="sub-panel-title" data-i18n="cloud_connect_title">Sinkron Laptop &amp; HP</div>
           <div id="cloudNotConfiguredBox" class="info-note hidden">Cloud sync tidak tersedia.</div>
@@ -496,7 +527,7 @@
     </div>
   </div>
 
-  <!-- MODAL: Settings (Clean, No Developer Section, With Language Switch) -->
+  <!-- MODAL: Settings -->
   <div id="settingsModal" class="modal-backdrop hidden">
     <div class="modal-card modal-lg">
       <div class="modal-header">
@@ -516,7 +547,7 @@
         </div>
 
         <div class="settings-section">
-          <h4 data-i18n="sec_temp_task">Temporary Task</h4>
+          <h4 data-i18n="sec_task_rules">Aturan Tugas</h4>
           <label class="field">
             <span data-i18n="label_delete_rule">Aturan Hapus</span>
             <select id="settingTempLockMode">
@@ -560,7 +591,7 @@
         <div class="settings-section">
           <h4 data-i18n="sec_update_backup">Update &amp; Backup</h4>
           <div class="update-check-row">
-            <span id="currentVersionInfo" class="stat-sub">v1.2.1</span>
+            <span id="currentVersionInfo" class="stat-sub">v1.3.0</span>
             <button id="btnCheckUpdateNow" type="button" class="btn btn-soft btn-sm" data-i18n="btn_check_update">Cek Update</button>
           </div>
           <div class="inline-actions">

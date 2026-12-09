@@ -150,8 +150,11 @@
     });
   }
 
+  const LIST_COLORS = ['emerald', 'sky', 'amber', 'violet', 'rose'];
+
   function getEmptyStore() {
     return {
+      lists: [],
       tasks: [],
       taskLogs: {},
       settings: Object.assign({}, DEFAULT_SETTINGS),
@@ -169,11 +172,106 @@
       return fresh;
     }
     return {
+      lists: Array.isArray(data.lists) ? data.lists : [],
       tasks: Array.isArray(data.tasks) ? data.tasks : [],
       taskLogs: data.taskLogs && typeof data.taskLogs === 'object' ? data.taskLogs : {},
       settings: Object.assign({}, DEFAULT_SETTINGS, data.settings || {}),
       outbox: Array.isArray(data.outbox) ? data.outbox : [],
       lastSyncAt: data.lastSyncAt || null
+    };
+  }
+
+  function createList(store, payload) {
+    const title = String((payload && payload.title) || '').trim().slice(0, 60);
+    if (!title) return null;
+    const color = LIST_COLORS.includes(payload && payload.color) ? payload.color : LIST_COLORS[store.lists.length % LIST_COLORS.length];
+    const list = {
+      id: 'lst_' + generateId(),
+      title: title,
+      color: color,
+      created_at: new Date().toISOString()
+    };
+    store.lists.push(list);
+    return list;
+  }
+
+  function updateList(store, listId, payload) {
+    const idx = store.lists.findIndex((l) => l.id === listId);
+    if (idx === -1) return null;
+    const title = payload && payload.title !== undefined ? String(payload.title).trim().slice(0, 60) : store.lists[idx].title;
+    if (!title) return null;
+    const color = payload && LIST_COLORS.includes(payload.color) ? payload.color : store.lists[idx].color;
+    store.lists[idx] = Object.assign({}, store.lists[idx], { title: title, color: color });
+    return store.lists[idx];
+  }
+
+  function deleteList(store, listId, isCloudActive) {
+    const listTasks = getActiveTasks(store).filter((t) => t.list_id === listId);
+    const hasLocked = listTasks.some((t) => t.category === 'temporary' && !canDeleteTemporaryTask(t, store.settings));
+    if (hasLocked) {
+      return { ok: false, reason: 'has_locked_tasks' };
+    }
+    const now = new Date().toISOString();
+    store.tasks = store.tasks.map((t) => {
+      if (!t.deleted_at && t.list_id === listId) {
+        if (isCloudActive) {
+          queueOutbox(store, { type: 'upsert_task', taskId: t.id });
+        }
+        return Object.assign({}, t, { deleted_at: now, updated_at: now });
+      }
+      return t;
+    });
+    store.lists = store.lists.filter((l) => l.id !== listId);
+    return { ok: true };
+  }
+
+  function ensureListsForExistingTasks(store) {
+    const active = getActiveTasks(store);
+    if (active.length === 0) return false;
+    let changed = false;
+    if (!Array.isArray(store.lists)) {
+      store.lists = [];
+      changed = true;
+    }
+    if (store.lists.length === 0) {
+      const I = global.MarklyI18n;
+      createList(store, {
+        title: I ? I.t('default_list_title') : 'Daftar Saya',
+        color: 'emerald'
+      });
+      changed = true;
+    }
+    const validIds = new Set(store.lists.map((l) => l.id));
+    const fallbackId = store.lists[0].id;
+    store.tasks.forEach((t) => {
+      if (!t.deleted_at && (!t.list_id || !validIds.has(t.list_id))) {
+        t.list_id = fallbackId;
+        changed = true;
+      }
+    });
+    return changed;
+  }
+
+  function getListTitle(store, listId) {
+    const found = Array.isArray(store.lists) ? store.lists.find((l) => l.id === listId) : null;
+    return found ? found.title : 'Markly';
+  }
+
+  function packNotesWithListId(notes, listId) {
+    const clean = String(notes || '');
+    if (!listId) return clean;
+    return '[[list:' + listId + ']]\n' + clean;
+  }
+
+  function unpackNotesWithListId(rawNotes) {
+    const text = String(rawNotes || '');
+    const m = text.match(/^\[\[list:([^\]]+)\]\]\r?\n?/);
+    if (!m) {
+      return { listId: null, cleanNotes: text };
+    }
+    return {
+      listId: m[1].trim(),
+      cleanNotes: text.slice(m[0].length)
     };
   }
 
@@ -230,6 +328,7 @@
     } else {
       task = {
         id: generateId(),
+        list_id: payload.list_id || (store.lists[0] && store.lists[0].id) || null,
         title: String(payload.title || '').trim(),
         notes: String(payload.notes || '').trim(),
         category: payload.category === 'fixed' ? 'fixed' : 'temporary',
@@ -319,12 +418,12 @@
     return { ok: true, task: store.tasks[idx] };
   }
 
-  function clearDoneTemporaryTasks(store, dateStr, isCloudActive) {
+  function clearDoneTemporaryTasks(store, listId, isCloudActive) {
     const now = new Date().toISOString();
     let count = 0;
     store.tasks = store.tasks.map((t) => {
       if (t.deleted_at || t.category !== 'temporary' || !t.is_done) return t;
-      if (!dateStr || t.scheduled_date <= dateStr) {
+      if (!listId || t.list_id === listId) {
         count++;
         if (isCloudActive) {
           queueOutbox(store, { type: 'upsert_task', taskId: t.id });
@@ -383,6 +482,56 @@
     return getActiveTasks(store)
       .filter((t) => t.category === 'temporary' && t.scheduled_date > fromDateStr && t.scheduled_date <= maxDate)
       .sort((a, b) => a.scheduled_date.localeCompare(b.scheduled_date) || comparePriorityAndTime(a, b));
+  }
+
+  function getTasksForListOnDate(store, listId, dateStr) {
+    const today = toLocalDateStr(new Date());
+    const result = [];
+    const seenIds = new Set();
+
+    // 1. Overdue one-time tasks in this list when viewing today
+    if (dateStr === today) {
+      getOverdueTemporaryTasks(store, today)
+        .filter((t) => t.list_id === listId)
+        .forEach((t) => {
+          seenIds.add(t.id);
+          result.push({ task: t, isDone: false, isSkipped: false, isOverdue: true });
+        });
+    }
+
+    // 2. Repeating tasks scheduled for dateStr
+    getFixedTasksForDate(store, dateStr, dateStr >= today)
+      .filter((t) => t.list_id === listId)
+      .forEach((t) => {
+        const log = getFixedLog(store, t.id, dateStr);
+        result.push({
+          task: t,
+          isDone: Boolean(log && log.status === 'done'),
+          isSkipped: Boolean(log && log.status === 'skipped'),
+          isOverdue: false
+        });
+      });
+
+    // 3. One-time tasks scheduled for dateStr
+    getTemporaryTasksForDate(store, dateStr)
+      .filter((t) => t.list_id === listId && !seenIds.has(t.id))
+      .forEach((t) => {
+        result.push({
+          task: t,
+          isDone: Boolean(t.is_done),
+          isSkipped: false,
+          isOverdue: !t.is_done && t.scheduled_date < today
+        });
+      });
+
+    // Sort: overdue first, then pending sorted by time/priority, then done/skipped
+    return result.sort((a, b) => {
+      if (a.isOverdue !== b.isOverdue) return a.isOverdue ? -1 : 1;
+      const aDone = Number(a.isDone || a.isSkipped);
+      const bDone = Number(b.isDone || b.isSkipped);
+      if (aDone !== bDone) return aDone - bDone;
+      return comparePriorityAndTime(a.task, b.task);
+    });
   }
 
   function comparePriorityAndTime(a, b) {
@@ -494,6 +643,7 @@
 
   global.MarklyStorage = {
     DEFAULT_SETTINGS,
+    LIST_COLORS,
     generateId,
     getDeviceId,
     toLocalDateStr,
@@ -510,6 +660,13 @@
     saveCloudCreds,
     loadStore,
     saveStore,
+    createList,
+    updateList,
+    deleteList,
+    ensureListsForExistingTasks,
+    getListTitle,
+    packNotesWithListId,
+    unpackNotesWithListId,
     queueOutbox,
     isFixedScheduledOnDate,
     getFixedLog,
@@ -525,6 +682,7 @@
     getTemporaryTasksForDate,
     getOverdueTemporaryTasks,
     getUpcomingTemporaryTasks,
+    getTasksForListOnDate,
     getDaySummary,
     calculateFixedStreak,
     getWeeklyConsistency,

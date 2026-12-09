@@ -50,7 +50,7 @@
         osc.start(now + idx * 0.12);
         osc.stop(now + idx * 0.12 + 0.6);
       });
-    } catch (e) {}
+    } catch (e) { }
   }
 
   function getPendingRemindersForWindow(store) {
@@ -77,7 +77,7 @@
           dateStr: dateStr,
           timeStr: task.reminder_time,
           triggerAt: dt.getTime(),
-          tag: 'FIXED SCHEDULE'
+          tag: S.getListTitle(store, task.list_id)
         });
       }
     });
@@ -98,7 +98,7 @@
         dateStr: task.scheduled_date,
         timeStr: task.reminder_time,
         triggerAt: dt.getTime(),
-        tag: 'TEMPORARY'
+        tag: S.getListTitle(store, task.list_id)
       });
     }
 
@@ -139,7 +139,7 @@
         global.MarklyAndroid.cancelAllReminders();
         for (const item of upcoming.slice(0, 40)) {
           if (item.triggerAt > nowMs) {
-            const body = (item.tag === 'FIXED SCHEDULE' ? 'Rutinitas: ' : 'Terjadwal: ') + item.task.title;
+            const body = item.tag + ': ' + item.task.title;
             global.MarklyAndroid.scheduleReminder(
               item.notifId,
               item.task.id,
@@ -188,7 +188,7 @@
     } else if ('Notification' in global && Notification.permission === 'granted') {
       try {
         new Notification(title, { body: body });
-      } catch (e) {}
+      } catch (e) { }
     }
 
     showInAppBanner(item);
@@ -260,7 +260,7 @@
     if (global.MarklyAndroid && typeof global.MarklyAndroid.cancelAllReminders === 'function') {
       try {
         global.MarklyAndroid.cancelAllReminders();
-      } catch (e) {}
+      } catch (e) { }
     }
     syncNativeAlarms(S.loadStore());
   }

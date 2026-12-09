@@ -1,14 +1,15 @@
 {
   "name": "markly",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "Markly - Smart Fixed & Temporary To-Do Dashboard with Reminders and Multi-Device Sync",
   "main": "electron-main.js",
   "scripts": {
     "start": "electron .",
     "dev": "electron . --dev",
-    "build:win": "electron-builder --win",
-    "build:apk": "node build-apk.js",
-    "build:icons": "node scripts/generate-icons.js"
+    "build:win": "electron-builder --win && node scripts/clean-release.js",
+    "build:apk": "node build-apk.js && node scripts/clean-release.js",
+    "build:icons": "node scripts/generate-icons.js",
+    "clean:release": "node scripts/clean-release.js"
   },
   "author": "Markly",
   "license": "ISC",

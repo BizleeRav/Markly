@@ -171,11 +171,20 @@
     const meta = user.user_metadata || {};
     const accountKey = 'cloud_' + user.id;
     S.setActiveAccountKey(accountKey);
+    const st = S.loadStore(accountKey);
+    let touched = false;
     if (meta.language === 'en' || meta.language === 'id') {
-      const st = S.loadStore(accountKey);
       st.settings.language = meta.language;
-      S.saveStore(st, accountKey);
+      touched = true;
     }
+    if (Array.isArray(meta.custom_lists)) {
+      const mergedMap = new Map();
+      meta.custom_lists.forEach((l) => { if (l && l.id) mergedMap.set(l.id, l); });
+      st.lists.forEach((l) => { if (l && l.id && !mergedMap.has(l.id)) mergedMap.set(l.id, l); });
+      st.lists = Array.from(mergedMap.values());
+      touched = true;
+    }
+    if (touched) S.saveStore(st, accountKey);
     emitStatus('syncing', user.email);
     await syncNow();
     subscribeRealtime(user.id);
@@ -338,7 +347,7 @@
                   id: t.id,
                   user_id: currentUser.id,
                   title: t.title,
-                  notes: t.notes || '',
+                  notes: S.packNotesWithListId(t.notes || '', t.list_id),
                   category: t.category,
                   priority: t.priority || 'medium',
                   reminder_enabled: Boolean(t.reminder_enabled),
@@ -396,26 +405,41 @@
         store.outbox = remaining;
       }
 
-      const [tasksRes, logsRes, settingsRes] = await Promise.all([
+      const [tasksRes, logsRes, settingsRes, userRes] = await Promise.all([
         client.from('tasks').select('*').eq('user_id', currentUser.id),
         client.from('task_logs').select('*').eq('user_id', currentUser.id),
-        client.from('user_settings').select('*').eq('user_id', currentUser.id).maybeSingle()
+        client.from('user_settings').select('*').eq('user_id', currentUser.id).maybeSingle(),
+        client.auth.getUser()
       ]);
 
       if (tasksRes.error) throw tasksRes.error;
       if (logsRes.error) throw logsRes.error;
+
+      if (userRes && userRes.data && userRes.data.user) {
+        currentUser = userRes.data.user;
+        const remoteLists = currentUser.user_metadata && currentUser.user_metadata.custom_lists;
+        if (Array.isArray(remoteLists)) {
+          store.lists = remoteLists.slice();
+        }
+      }
 
       const mergedTasksMap = new Map();
       for (const localTask of store.tasks) {
         mergedTasksMap.set(localTask.id, localTask);
       }
       for (const remoteTask of (tasksRes.data || [])) {
-        const local = mergedTasksMap.get(remoteTask.id);
-        if (!local || new Date(remoteTask.updated_at) >= new Date(local.updated_at)) {
-          mergedTasksMap.set(remoteTask.id, remoteTask);
+        const unpacked = S.unpackNotesWithListId(remoteTask.notes);
+        const normalizedRemote = Object.assign({}, remoteTask, {
+          notes: unpacked.cleanNotes,
+          list_id: unpacked.listId || (store.lists[0] && store.lists[0].id) || null
+        });
+        const local = mergedTasksMap.get(normalizedRemote.id);
+        if (!local || new Date(normalizedRemote.updated_at) >= new Date(local.updated_at)) {
+          mergedTasksMap.set(normalizedRemote.id, normalizedRemote);
         }
       }
       store.tasks = Array.from(mergedTasksMap.values());
+      S.ensureListsForExistingTasks(store);
 
       const pendingDeleteLogs = new Set(store.outbox.filter((o) => o.type === 'delete_log').map((o) => o.logId));
       const pendingUpsertLogs = new Set(store.outbox.filter((o) => o.type === 'upsert_log').map((o) => o.logId));
@@ -478,6 +502,9 @@
     if (updates.language !== undefined) {
       nextMeta.language = updates.language === 'en' ? 'en' : 'id';
     }
+    if (updates.customLists !== undefined) {
+      nextMeta.custom_lists = Array.isArray(updates.customLists) ? updates.customLists : [];
+    }
     const { data, error } = await client.auth.updateUser({ data: nextMeta });
     if (error) throw error;
     if (data && data.user) {
@@ -485,6 +512,23 @@
       saveLastCloudUser(currentUser);
       emitStatus('synced', currentUser.email);
       if (typeof onDataUpdatedCb === 'function') onDataUpdatedCb();
+    }
+    return currentUser;
+  }
+
+  async function syncCustomLists(lists) {
+    if (!client || !currentUser) return null;
+    try {
+      const prevMeta = currentUser.user_metadata || {};
+      const nextMeta = Object.assign({}, prevMeta, {
+        custom_lists: Array.isArray(lists) ? lists : []
+      });
+      const { data, error } = await client.auth.updateUser({ data: nextMeta });
+      if (!error && data && data.user) {
+        currentUser = data.user;
+      }
+    } catch (err) {
+      console.warn('[Sync] syncCustomLists warning:', err);
     }
     return currentUser;
   }
@@ -513,6 +557,7 @@
     smartSignInOrUp,
     getLastCloudUser,
     updateUserProfile,
+    syncCustomLists,
     signOut,
     syncNow,
     isCloudSignedIn,
